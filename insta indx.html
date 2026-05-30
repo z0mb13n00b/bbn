@@ -1,0 +1,2218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>instability index // wing A</title>
+<style>
+:root {
+--bg:#04050a;
+  --panel: #080a10;
+ --panel2:#0c0e18;
+    --accent:#4fe3b7; --accent-soft:#2a9f7d;
+  --accent-dim:  #1a5c47;
+  --danger:#ff5c5c;--danger-dim:#5c1a1a;
+	--warn:#ffb347;
+  --warn-dim:#4a3010;
+  --good:#4fe3b7; --text:#dde4ee;
+   --text-dim:#7a849a;
+ --border:#151824; --border2:#1e2336;
+  --font:"Consolas","Courier New",monospace;
+  --header-h:34px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.topbar{
+height:var(--header-h); background:var(--panel);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center;
+  padding:0 12px;gap:18px;
+    flex-shrink:0;position:relative;
+}
+.topbar-title{font-size:13px;letter-spacing:.12em;text-transform:uppercase; color:var(--accent);}
+.topbar-title span{ color:var(--text-dim);font-size:10px; }
+.top-stat{font-size:11px;color:var(--text-dim);
+ display:flex;align-items:center;gap:5px;}
+.top-stat strong{color:var(--text);font-size:12px}
+.top-stat.crit strong{color:var(--danger)}
+.top-stat.warn strong{color:var(--warn)}
+
+.stability-bar-wrap{height:5px;width:80px;background:#0f1320;border-radius:999px;overflow:hidden}
+.stability-bar-fill{
+	height:100%;background:var(--accent-soft);border-radius:999px;
+  transition:width .4s,background .4s;
+}
+
+.top-sep{width:1px;height:18px;background:var(--border2)}
+.topbar-right{margin-left:auto;display:flex; align-items:center;gap:8px}
+.day-badge{
+ font-size:10px; letter-spacing:.06em;color:var(--accent);
+ border:1px solid var(--accent-dim); border-radius:3px;
+ padding:2px 8px;
+}
+.actions-badge{font-size:11px;color:var(--text-dim)}
+.actions-badge strong{color:var(--text)}
+
+.main{
+  display:grid;grid-template-columns:300px 1fr 280px;
+  flex:1;min-height:0;gap:0
+}
+
+.col{border-right:1px solid var(--border);display:flex;
+  flex-direction:column;min-height:0;overflow:hidden}
+.col:last-child{border-right:none}
+
+.col-header{padding:0 10px;height:28px;display:flex;align-items:center;
+ justify-content:space-between;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--panel)}
+.col-header-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-dim)}
+.col-header-badge{font-size:9px;padding:1px 6px;border-radius:999px;border:1px solid var(--accent-dim);color:var(--accent)}
+
+.pane{flex:1;overflow-y:auto;background:var(--panel)}
+.pane.dark{background:var(--bg)}
+.sec-head{
+ padding:4px 8px; font-size:9px;text-transform:uppercase;letter-spacing:.1em;
+ color:var(--text-dim);background:var(--panel);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0
+}
+
+.entity-card{padding:6px 8px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.entity-card:hover{background:var(--panel2)}
+.entity-card.selected{background:#0e1625;border-left:2px solid var(--accent);padding-left:6px}
+.entity-card.breach-warn{animation:breach-pulse 1.8s ease-in-out infinite}
+@keyframes breach-pulse{
+  0%,100%{box-shadow:inset 0 0 0 rgba(255,92,92,0);}
+  50%{box-shadow:inset 0 0 8px rgba(255,92,92,.18);}
+}
+.entity-card.locked{
+  opacity:.4;
+  cursor:default;
+  filter:grayscale(1);
+}
+.en-name{
+  font-size:12px;
+  font-weight:bold;
+  color:var(--accent);
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.en-name .code{
+  font-size:9px;
+  color:var(--text-dim);
+  font-weight:normal;
+  letter-spacing:.06em;
+}
+.en-sub{
+  font-size:10px;
+  color:var(--text-dim);
+  margin-top:2px;
+}
+.breach-meter{
+  height:3px;
+  background:#0f1320;
+  border-radius:999px;
+  margin-top:5px;
+  overflow:hidden;
+}
+.breach-fill{
+  height:100%;
+  border-radius:999px;
+  background:var(--accent-soft);
+  transition:width .3s, background .3s;
+}
+.breach-fill.warn{background:var(--warn);}
+.breach-fill.danger{background:var(--danger);}
+
+.profile-panel{
+  padding:8px;
+  font-size:11px;
+  overflow-y:auto;
+  background:var(--bg);
+}
+.profile-title{font-size:13px;color:var(--accent);margin-bottom:2px}
+.profile-sub{font-size:10px;color:var(--text-dim);margin-bottom:8px}
+.profile-block{margin-bottom:8px}
+.profile-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin-bottom:2px}
+.profile-value{line-height:1.6;color:var(--text)}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px}
+.stat-box{background:var(--panel2);border:1px solid var(--border2);border-radius:3px;padding:3px 6px;text-align:center}
+.stat-box-label{font-size:9px;color:var(--text-dim)}
+.stat-box-val{font-size:12px;font-weight:bold}
+.tag{
+  display:inline-block;
+  padding:1px 6px;
+  border-radius:999px;
+  border:1px solid var(--border2);
+  font-size:9px;
+  color:var(--text-dim);
+  margin:1px 2px 1px 0;
+}
+.tag.hidden{
+  border-color:var(--warn-dim);
+  color:var(--warn);
+}
+.trait-discovered{
+  color:var(--accent);
+  font-size:10px;
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.trait-hint{
+  color:var(--text-dim);
+  font-size:10px;
+  font-style:italic;
+}
+
+.mid-top{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.mid-top-pane{
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.mid-top-pane:first-child{border-right:1px solid var(--border);}
+
+.tests-list,.assignments-list{
+  overflow-y:auto;
+  background:var(--bg);
+  flex:1;
+}
+
+.test-card{padding:6px 8px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.test-card:hover{background:var(--panel2)}
+.test-card.selected{background:#0e1625;border-left:2px solid var(--accent);padding-left:6px}
+.test-name{font-size:12px;font-weight:bold}
+.test-meta{font-size:10px;color:var(--text-dim);margin-top:1px}
+.test-risk{color:var(--danger)}.test-reward{color:var(--accent)}.test-focus{color:var(--warn)}
+
+.assignment-card{
+  padding:5px 8px;
+  border-bottom:1px solid var(--border);
+  font-size:11px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  transition:background .12s;
+}
+.assignment-card:hover{background:#1a0808;}
+.assignment-card .remove{
+  color:var(--danger);
+  font-size:10px;
+  flex-shrink:0;
+}
+.assignment-label{flex:1;min-width:0;}
+.empty-label{
+  padding:8px;
+  font-size:10px;
+  color:var(--text-dim);
+  font-style:italic;
+}
+
+.selection-bar{
+  height:26px;
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  padding:0 10px;
+  gap:12px;
+  font-size:10px;
+  color:var(--text-dim);
+  flex-shrink:0;
+}
+.sel-step{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.sel-dot{
+  width:5px;height:5px;
+  border-radius:50%;
+  background:var(--border2);
+  flex-shrink:0;
+}
+.sel-dot.done{background:var(--accent);}
+.sel-dot.active{background:var(--warn);animation:dot-pulse 1s ease-in-out infinite;}
+@keyframes dot-pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.sel-val{color:var(--text);font-weight:bold;}
+
+.log-pane{flex:1;overflow-y:auto;background:var(--bg);padding:6px 8px;font-size:10px;min-height:80px}
+.log-line{margin-bottom:3px;line-height:1.5}
+.log-line.good{color:var(--accent)}.log-line.bad{color:var(--danger)}.log-line.warn{color:var(--warn)}.log-line.sys{color:var(--text-dim)}
+.log-line .day-tag{
+  color:var(--text-dim);
+  margin-right:4px;
+}
+.log-line .outcome-tag{
+  font-size:9px;
+  padding:1px 4px;
+  border-radius:2px;
+  margin-right:4px;
+  font-weight:bold;
+  text-transform:uppercase;
+}
+.outcome-tag.exceptional{background:#0e2e20;color:var(--accent);}
+.outcome-tag.good{background:#0a2018;color:#3ec98a;}
+.outcome-tag.mixed{background:#1c1610;color:var(--warn);}
+.outcome-tag.bad{background:#2a0e0e;color:var(--danger);}
+.outcome-tag.catastrophic{background:#3a0a0a;color:#ff2020;}
+
+.mid-footer{height:34px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--panel);flex-shrink:0;gap:8px}
+
+.btn{background:var(--panel2);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--font);font-size:10px;padding:4px 10px;cursor:pointer;
+  border-radius:3px; letter-spacing:.04em;
+  transition:border-color .15s,color .15s,background .15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{border-color:var(--accent-dim);color:var(--accent)}
+.btn.primary:hover{background:#0e2c22;border-color:var(--accent)}
+.btn.danger-btn:hover{border-color:var(--danger);color:var(--danger)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn:disabled:hover{border-color:var(--border2);color:var(--text)}
+
+.agent-card{padding:6px 8px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.agent-card:hover{background:var(--panel2)}
+.agent-card.selected{background:#0e1625;border-left:2px solid var(--accent);padding-left:6px}
+.agent-card.unavailable{opacity:.4}
+.ag-name{font-size:12px;font-weight:bold;display:flex;align-items:center;gap:6px;}
+.ag-role{font-size:9px;color:var(--text-dim);}
+.ag-state{font-size:10px;font-weight:bold;}
+.ag-state.Healthy{color:var(--accent);}
+.ag-state.Injured{color:var(--warn);}
+.ag-state.Panicked{color:var(--danger);}
+.ag-state.Dead,.ag-state.Missing{color:var(--danger);text-decoration:line-through;}
+.ag-stats{
+  font-size:9px;
+  color:var(--text-dim);
+  margin-top:3px;
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.ag-stat{display:flex;gap:2px;}
+.ag-stat strong{color:var(--text);}
+.xp-bar{
+  height:2px;
+  background:var(--border2);
+  border-radius:999px;
+  margin-top:3px;
+  overflow:hidden;
+}
+.xp-fill{
+  height:100%;
+  background:var(--accent-dim);
+  border-radius:999px;
+  transition:width .3s;
+}
+
+.agent-actions{padding:8px;border-top:1px solid var(--border);background:var(--panel);flex-shrink:0}
+.aa-label{font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.aa-selected{font-size:11px;color:var(--accent);margin-bottom:6px;min-height:14px}
+.aa-btns{display:flex;gap:6px;flex-wrap:wrap}
+
+.facility-panel{padding:8px;border-top:1px solid var(--border);background:var(--bg);flex-shrink:0}
+.fac-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:10px;
+  margin-bottom:3px;
+}
+.fac-key{color:var(--text-dim);}
+.fac-val{color:var(--text);}
+.fac-val.crit{color:var(--danger);}
+.fac-val.warn{color:var(--warn);}
+.fac-val.good{color:var(--accent);}
+
+.milestone-panel{padding:8px;border-top:1px solid var(--border);background:var(--panel);flex-shrink:0}
+.milestone-item{
+  font-size:10px;
+  color:var(--text-dim);
+  margin-bottom:4px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.milestone-item.done{color:var(--accent);}
+.milestone-dot{
+  width:5px;height:5px;
+  border-radius:50%;
+  border:1px solid var(--text-dim);
+  flex-shrink:0;
+}
+.milestone-item.done .milestone-dot{
+  background:var(--accent);
+  border-color:var(--accent);
+}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;
+  align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(2px)}
+.overlay-card{
+  background:var(--panel);border:1px solid var(--border2);border-radius:6px;width:440px;max-width:92%;padding:16px;box-shadow:0 0 50px rgba(0,0,0,.95)}
+.overlay-title{
+  font-size:14px;
+  letter-spacing:.06em;
+  margin-bottom:10px;
+}
+.overlay-title.good{color:var(--accent);}
+.overlay-title.bad{color:var(--danger);}
+.overlay-section{margin-bottom:8px;}
+.overlay-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin-bottom:3px;}
+.overlay-val{font-size:12px;color:var(--text);}
+.overlay-events{font-size:11px;color:var(--text-dim);line-height:1.7;}
+.overlay-footer{text-align:right;margin-top:12px;}
+
+.delta-pos{color:var(--accent);}
+.delta-neg{color:var(--danger);}
+
+.tut-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.9);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:200;
+  backdrop-filter:blur(3px);
+}
+.tut-card{
+  background:var(--panel);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  width:520px;
+  max-width:92%;
+  max-height:90vh;
+  overflow-y:auto;
+  box-shadow:0 0 60px rgba(0,0,0,.95),0 0 20px rgba(79,227,183,.04);
+}
+.tut-head{
+  padding:14px 16px 10px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.tut-title{
+  font-size:13px;
+  color:var(--accent);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.tut-indicator{font-size:10px;color:var(--text-dim);}
+.tut-body{padding:14px 16px;}
+.tut-step{display:none;}
+.tut-step.active{display:block;}
+.tut-step-title{
+  font-size:13px;
+  color:var(--accent);
+  margin-bottom:8px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.tut-num{
+  width:20px;height:20px;
+  border-radius:50%;
+  border:1px solid var(--accent-soft);
+  color:var(--accent);
+  font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.tut-text{color:#c8c8c8;line-height:1.7;margin-bottom:10px;font-size:11px;}
+.tut-highlight{
+  background:#0f1520;
+  border:1px solid #1e2a3a;
+  border-left:3px solid var(--accent-soft);
+  padding:8px 10px;
+  border-radius:3px;
+  color:var(--accent);
+  margin-bottom:10px;
+  font-size:11px;
+  line-height:1.6;
+}
+.tut-warn{
+  background:#150e00;
+  border:1px solid #2a1e00;
+  border-left:3px solid var(--warn);
+  padding:8px 10px;
+  border-radius:3px;
+  color:var(--warn);
+  margin-bottom:10px;
+  font-size:11px;
+}
+.tut-table{
+  width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px;
+}
+.tut-table th,.tut-table td{
+  padding:4px 8px;
+  border:1px solid var(--border2);
+  text-align:left;
+}
+.tut-table th{color:var(--accent);background:#0a0e18;}
+.tut-footer{
+  padding:10px 16px;
+  border-top:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.tut-dots{display:flex;gap:5px;}
+.tut-dot{
+  width:7px;height:7px;
+  border-radius:50%;
+  background:var(--border2);
+}
+.tut-dot.active{background:var(--accent);}
+.tut-nav{display:flex;gap:6px;}
+
+.help-btn{
+  position:fixed;
+  bottom:12px;
+  right:12px;
+  background:var(--panel);
+  border:1px solid var(--border2);
+  color:var(--text-dim);
+  font-family:var(--font);
+  font-size:10px;
+  padding:4px 9px;
+  border-radius:3px;
+  cursor:pointer;
+  z-index:50;
+  letter-spacing:.04em;
+}
+.help-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:#1e2236;border-radius:999px;}
+::-webkit-scrollbar-thumb:hover{background:var(--accent-soft);}
+*{scrollbar-width:thin;scrollbar-color:#1e2236 var(--bg);}
+
+@keyframes day-roll {
+  0%   { transform:translateY(-100%); opacity:0; }
+  30%  { transform:translateY(8%);  opacity:1; }
+  60%  { transform:translateY(-4%); opacity:1; }
+  80%  { transform:translateY(2%);  opacity:1; }
+  100% { transform:translateY(0);   opacity:1; }
+}
+.day-badge-roll { animation: day-roll 0.55s cubic-bezier(.22,.68,0,1.2) forwards; }
+
+.entity-choice-overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.88);
+  display:none; align-items:center; justify-content:center;
+  z-index:150; backdrop-filter:blur(3px);
+}
+.entity-choice-card {
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:8px; width:560px; max-width:94%;
+  padding:20px; box-shadow:0 0 60px rgba(0,0,0,.95),0 0 20px rgba(79,227,183,.05);
+}
+.entity-choice-title {
+  font-size:13px; color:var(--accent); letter-spacing:.08em;
+  text-transform:uppercase; margin-bottom:4px;
+}
+.entity-choice-sub {
+  font-size:10px; color:var(--text-dim); margin-bottom:14px; line-height:1.6;
+}
+.entity-choice-list { display:flex; flex-direction:column; gap:8px; }
+.entity-choice-item {
+  background:var(--bg); border:1px solid var(--border2);
+  border-radius:4px; padding:10px 12px; cursor:pointer;
+  transition:border-color .15s, background .15s;
+  display:flex; flex-direction:column; gap:4px;
+}
+.entity-choice-item:hover { border-color:var(--accent); background:#0a1218; }
+.entity-choice-name { font-size:12px; font-weight:bold; color:var(--accent); display:flex; align-items:center; gap:8px; }
+.entity-choice-name .code { font-size:9px; color:var(--text-dim); font-weight:normal; letter-spacing:.06em; }
+.entity-choice-desc { font-size:10px; color:var(--text-dim); line-height:1.5; }
+.entity-choice-tags { display:flex; gap:4px; flex-wrap:wrap; }
+.entity-choice-skip {
+  margin-top:12px; text-align:center;
+  font-size:10px; color:var(--text-dim); cursor:pointer;
+  letter-spacing:.04em;
+}
+.entity-choice-skip:hover { color:var(--text); }
+
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.025) 2px,rgba(0,0,0,.025) 4px);
+  pointer-events:none;
+  z-index:9999;
+}
+
+@keyframes badge-flicker{
+  0%,100%{opacity:1;}
+  48%{opacity:1;}
+  50%{opacity:.8;}
+  52%{opacity:1;}
+  92%{opacity:1;}
+  93%{opacity:.6;}
+  94%{opacity:1;}
+}
+.day-badge{animation:badge-flicker 5s ease-in-out infinite;}
+
+@keyframes flash-good{from{background:rgba(79,227,183,.15);}to{background:transparent;}}
+@keyframes flash-bad{from{background:rgba(255,92,92,.15);}to{background:transparent;}}
+.flash-good{animation:flash-good .6s ease-out;}
+.flash-bad{animation:flash-bad .6s ease-out;}
+
+@media(max-width:1000px){
+  .main{grid-template-columns:1fr;}
+  .col{height:auto;min-height:200px;}
+  body{overflow:auto;height:auto;}
+}
+
+.gacha-btn{background:var(--panel2);border:1px solid var(--accent-dim);color:var(--accent);font-family:var(--font);font-size:9px;padding:2px 7px;cursor:pointer;border-radius:3px;letter-spacing:.04em;transition:border-color .15s,background .15s;white-space:nowrap;}
+.gacha-btn:hover{background:#0e2c22;border-color:var(--accent);}
+.gacha-btn:disabled{opacity:.35;cursor:default;}
+.gacha-btn:disabled:hover{background:var(--panel2);border-color:var(--accent-dim);}
+.gacha-locked-card{padding:6px 8px;border-bottom:1px solid var(--border);opacity:.55;filter:grayscale(.6);}
+.gacha-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:160;backdrop-filter:blur(3px);}
+.gacha-card{background:var(--panel);border:1px solid var(--border2);border-radius:8px;width:500px;max-width:94%;padding:20px;box-shadow:0 0 60px rgba(0,0,0,.95),0 0 20px rgba(79,227,183,.06);}
+.gacha-title{font-size:13px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;}
+.gacha-sub{font-size:10px;color:var(--text-dim);margin-bottom:14px;line-height:1.5;}
+.gacha-roll-area{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 0;}
+.gacha-slots{display:flex;gap:8px;justify-content:center;}
+.gacha-slot{width:56px;height:64px;background:var(--bg);border:1px solid var(--border2);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;position:relative;}
+.gacha-slot.locked-slot{border-color:var(--accent);box-shadow:0 0 8px rgba(79,227,183,.25);}
+@keyframes slot-spin{0%{transform:translateY(0);}100%{transform:translateY(-700%);}}
+.gacha-slot.spinning .gacha-slot-inner{animation:slot-spin 0.07s linear infinite;}
+.gacha-slot-inner{display:flex;flex-direction:column;align-items:center;}
+.gacha-roll-btn{background:var(--panel2);border:1px solid var(--accent-dim);color:var(--accent);font-family:var(--font);font-size:12px;padding:8px 24px;cursor:pointer;border-radius:3px;letter-spacing:.06em;transition:all .15s;}
+.gacha-roll-btn:hover{background:#0e2c22;border-color:var(--accent);}
+.gacha-roll-btn:disabled{opacity:.4;cursor:default;}
+.gacha-pity{font-size:10px;color:var(--text-dim);text-align:center;}
+.gacha-result{font-size:11px;margin-bottom:10px;padding:8px;border-radius:4px;display:none;}
+.gacha-result.success{background:#0e2c22;border:1px solid var(--accent-dim);color:var(--accent);}
+.gacha-result.fail{background:#2a0e0e;border:1px solid var(--danger-dim);color:var(--danger);}
+.gacha-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+.gacha-cost-note{font-size:10px;color:var(--text-dim);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class='topbar-title'>Instability Index <span>// Containment Wing A</span></div>
+  <div class="top-sep"></div>
+  <div class="top-stat" id="topStability">Stability
+    <div class="stability-bar-wrap"><div class="stability-bar-fill" id="topStabFill" style="width:100%"></div></div>
+    <strong id="topStabVal">100</strong>
+  </div>
+  <div class="top-sep"></div>
+  <div class='top-stat'>Knowledge: <strong id="topKnow">0</strong></div>
+  <div class="top-sep"></div>
+  <div class="top-stat">Risk: <strong id="topRisk">Low</strong></div>
+  <div class="topbar-right">
+    <div class='actions-badge'>Actions: <strong id="topActions">0</strong>/4</div>
+    <div class="day-badge" id="topDay">Day 1</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="col">
+    <div class="col-header">
+      <span class="col-header-label">entities</span>
+      <span class="col-header-badge">wing A</span>
+    </div>
+    <div class="sec-head">
+      <span>entities</span>
+      <span id="entityCount"></span>
+    </div>
+    <div class="pane dark" id="entityList" style="flex:1;max-height:40%;min-height:120px;"></div>
+    <div class="sec-head">Profile</div>
+    <div class="profile-panel" id="entityProfile" style="flex:1;min-height:0;"></div>
+  </div>
+
+  <div class="col">
+    <div class="col-header">
+      <span class="col-header-label">Experiment Console</span>
+      <span class="col-header-badge" id="dayBadge">day 1</span>
+    </div>
+
+    <div class="selection-bar" id="selectionBar">
+      <div class="sel-step">
+        <div class="sel-dot" id="sDot1"></div>
+        <span id="sLbl1">Select Test</span>
+      </div>
+      <span style="color:var(--border2)">›</span>
+      <div class="sel-step">
+        <div class="sel-dot" id="sDot2"></div>
+        <span id="sLbl2">Select Entity</span>
+      </div>
+      <span style="color:var(--border2)">›</span>
+      <div class="sel-step">
+        <div class="sel-dot" id="sDot3"></div>
+        <span id="sLbl3">Select Agent</span>
+      </div>
+      <span style="margin-left:auto;font-size:9px;color:var(--text-dim);">Click assignment to cancel it</span>
+    </div>
+
+    <div class="mid-top" style="flex:1.4;min-height:0;">
+      <div class="mid-top-pane">
+        <div class="sec-head"><span>tests</span></div>
+        <div class="tests-list" id="testsList"></div>
+      </div>
+      <div class="mid-top-pane">
+        <div class="sec-head"><span>queue</span><span id="assignCount">0/4</span></div>
+        <div class="assignments-list" id="assignmentsList"></div>
+      </div>
+    </div>
+
+    <div class="sec-head" style="flex-shrink:0;">Event Log</div>
+    <div class="log-pane" id="log"></div>
+
+    <div class="mid-footer">
+      <div style="font-size:10px;color:var(--text-dim);">
+        Day <span id="footDay">1</span> · Actions <span id="footActions">0</span>/4
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn primary" id="resolveBtn">▶ resolve</button>
+        <button class="btn" id="endDayBtn">end day</button>
+        <button class="btn danger-btn" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col">
+    <div class="col-header">
+      <span class="col-header-label">Agents & Facility</span>
+      <span class="col-header-badge">supervisor</span>
+    </div>
+    <div class="sec-head">Field Agents</div>
+    <div class="pane dark" id="agentList" style="flex:1;min-height:100px;"></div>
+
+    <div class="agent-actions">
+      <div class="aa-label">Selected Agent</div>
+      <div class="aa-selected" id="selAgentLabel">— none —</div>
+      <div id="selAgentBio" style="font-size:10px;color:var(--text-dim);font-style:italic;line-height:1.6;margin-bottom:6px;min-height:0;"></div>
+      <div class="aa-btns">
+        <button class="btn" id="trainBtn" title="train">train</button>
+        <button class="btn" id="healBtn" title="heal">heal / calm</button>
+      </div>
+    </div>
+
+    <div class="sec-head">Facility Status</div>
+    <div class="facility-panel" id="facilityPanel"></div>
+
+    <div class="sec-head">Milestones</div>
+    <div class="milestone-panel" id="milestonePanel"></div>
+  </div>
+
+</div>
+
+
+<div class="overlay" id="summaryOverlay">
+  <div class="overlay-card">
+    <div class="overlay-title good" id="sumTitle">Day Complete</div>
+    <div class="overlay-section">
+      <div class="overlay-label">Day Resolved</div>
+      <div class="overlay-val" id="sumDay"></div>
+    </div>
+    <div class="overlay-section">
+      <div class="overlay-label">Stability Change</div>
+      <div class="overlay-val" id="sumStability"></div>
+    </div>
+    <div class="overlay-section">
+      <div class="overlay-label">Knowledge Gained</div>
+      <div class="overlay-val" id="sumKnowledge"></div>
+    </div>
+    <div class="overlay-section">
+      <div class="overlay-label">Notable Events</div>
+      <div class="overlay-events" id="sumEvents"></div>
+    </div>
+    <div class="overlay-footer">
+      <button class="btn primary" id="summaryCloseBtn">continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="gameoverOverlay">
+  <div class="overlay-card">
+    <div class="overlay-title bad" id="gameoverTitle">// CONTAINMENT FAILURE — WING A LOST //</div>
+    <div class="overlay-section">
+      <div class="overlay-label">Incident Report — Automated Filing</div>
+      <div class="overlay-val" id="gameoverCause"></div>
+    </div>
+    <div class="overlay-section">
+      <div class="overlay-label">Note from Management</div>
+      <div class="overlay-val" style="font-style:italic;color:var(--text-dim);">Your performance has been logged. The facility will be rebuilt. Your replacement has already been briefed. We thank you for your service and remind you that the entities remain. They always remain.</div>
+    </div>
+    <div class="overlay-section">
+      <div class="overlay-label">Final Record</div>
+      <div class="overlay-val" id="gameoverStats"></div>
+    </div>
+    <div class="overlay-footer">
+      <button class="btn primary" id="gameoverResetBtn">ok fine</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay">
+  <div class="overlay-card">
+    <div class="overlay-title good">// RESEARCH COMPLETE — WING A CLEARED //</div>
+    <div class="overlay-section">
+      <div class="overlay-label">Commendation — Office of the Director</div>
+      <div class="overlay-val">Wing A has been fully catalogued. All contained subjects have been studied to the required threshold. The knowledge you have extracted will be processed, archived, and used in ways you will not be informed of. Your service is noted. You are hereby authorized for transfer to Wing B. We recommend you take the weekend first. You will need it.</div>
+    </div>
+    <div class="overlay-section">
+      <div class="overlay-label">Final Record</div>
+      <div class="overlay-val" id="winStats"></div>
+    </div>
+    <div class="overlay-footer">
+      <button class="btn primary" id="winResetBtn">accept & continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="gacha-overlay" id="gachaOverlay">
+  <div class="gacha-card">
+    <div class="gacha-title">// Personnel Recruitment — Roll for Assignment</div>
+    <div class="gacha-sub" id="gachaSubTitle"></div>
+    <div class="gacha-roll-area">
+      <div class="gacha-slots">
+        <div class="gacha-slot" id="gSlot0"><div class="gacha-slot-inner" id="gSlotI0">?</div></div>
+        <div class="gacha-slot" id="gSlot1"><div class="gacha-slot-inner" id="gSlotI1">?</div></div>
+        <div class="gacha-slot" id="gSlot2"><div class="gacha-slot-inner" id="gSlotI2">?</div></div>
+      </div>
+      <div class="gacha-pity" id="gachaPity"></div>
+      <button class="gacha-roll-btn" id="gachaRollBtn">&#9654; Roll</button>
+    </div>
+    <div class="gacha-result" id="gachaResult"></div>
+    <div class="gacha-footer">
+      <span class="gacha-cost-note" id="gachaCostNote"></span>
+      <button class="btn" id="gachaCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+<div class="entity-choice-overlay" id="entityChoiceOverlay">
+  <div class="entity-choice-card">
+    <div class="entity-choice-title">// New Entity Transfer Authorized</div>
+    <div class="entity-choice-sub">A new anomaly has been flagged for containment in Wing A. Select which entity to admit to your facility. <strong style="color:var(--warn)">Choose carefully — each brings unique risks.</strong></div>
+    <div class="entity-choice-list" id="entityChoiceList"></div>
+    <div class="entity-choice-skip" id="entityChoiceSkip">[ Decline transfer — no new entity this cycle ]</div>
+  </div>
+</div>
+
+<div class="tut-overlay" id="tutOverlay">
+  <div class="tut-card">
+    <div class="tut-head">
+      <div class="tut-title">// wing A briefing</div>
+      <div class="tut-indicator" id="tutIndicator">Step 1 / 6</div>
+    </div>
+    <div class="tut-body">
+
+      <div class="tut-step active" id="tut-1">
+        <div class="tut-step-title"><span class="tut-num">1</span> welcome</div>
+        <div class="tut-text">You oversee <strong style="color:var(--accent)">Containment Wing A</strong> — a facility housing anomalous entities of unknown origin. Your job: run experiments to gather <strong style="color:var(--accent)">Knowledge</strong> while keeping the facility <strong style="color:var(--accent)">Stable</strong>.</div>
+        <div class="tut-highlight"> Each day you have <strong>4 actions</strong>. Queue assignments, train agents, or heal the injured. Resolve assignments, then end the day to advance.</div>
+        <div class="tut-text"><strong style="color:var(--danger)">Fail state:</strong> Stability hits 0 = game over. <strong style="color:var(--accent)">Win state:</strong> Reach 200 Knowledge with all entities discovered.</div>
+      </div>
+
+      <div class="tut-step" id="tut-2">
+        <div class="tut-step-title"><span class="tut-num">2</span> the entities</div>
+        <div class="tut-text">The left panel lists all contained anomalies. Each has a <strong style="color:var(--danger)">Breach Meter</strong> — if it hits 100, they escape and suppression begins.</div>
+        <table class="tut-table">
+          <tr><th>Stat</th><th>What it means</th></tr>
+          <tr><td>Temperament</td><td>Base volatility. Higher = more dangerous.</td></tr>
+          <tr><td>Instability</td><td>Current chaotic behavior level.</td></tr>
+          <tr><td>Breach risk %</td><td>Containment failure modifier per interaction.</td></tr>
+          <tr><td>Discovery %</td><td>How much you've catalogued. Unlock traits at 50%+.</td></tr>
+        </table>
+        <div class="tut-warn">⚠ The Breach Meter climbs after every test. Run Calming Protocol to reduce it before it peaks.</div>
+      </div>
+
+      <div class="tut-step" id="tut-3">
+        <div class="tut-step-title"><span class="tut-num">3</span> tests</div>
+        <div class="tut-text">The middle-left panel lists available tests. Each has a Risk and a Knowledge reward.</div>
+        <table class="tut-table">
+          <tr><th>Test</th><th>Agent Stat</th><th>Risk</th></tr>
+          <tr><td>Passive Observation</td><td>Prudence</td><td>Low</td></tr>
+          <tr><td>Guided Interaction</td><td>Temperance</td><td>Medium</td></tr>
+          <tr><td>Stress Induction</td><td>Fortitude</td><td>High</td></tr>
+          <tr><td>Calming Protocol</td><td>Prudence</td><td>Very Low — reduces breach</td></tr>
+          <tr><td>Suppression Drill</td><td>Justice</td><td>Medium</td></tr>
+          <tr><td>Deep Analysis</td><td>Prudence+Loyalty</td><td>Medium — bonus discovery</td></tr>
+        </table>
+        <div class="tut-highlight">An agent's relevant stat directly modifies risk and reward. Match roles to tests!</div>
+      </div>
+
+      <div class="tut-step" id="tut-4">
+        <div class="tut-step-title"><span class="tut-num">4</span> queuing stuff</div>
+        <div class="tut-text">The status bar above the console shows exactly what to click next. Follow it:</div>
+        <div class="tut-highlight">
+          <strong>① Click a Test</strong> in the middle panel<br>
+          <strong>② Click an Entity</strong> in the left panel<br>
+          <strong>③ Click an Agent</strong> in the right panel → assignment queued!
+        </div>
+        <div class="tut-text">Each queued assignment costs 1 action. <strong style="color:var(--accent)">Train</strong> or <strong style="color:var(--accent)">Heal</strong> also costs 1 action — select an agent first, then use the buttons. Click a queued assignment to cancel it.</div>
+        <div class="tut-warn">⚠ Dead or Missing agents cannot be assigned. Panicked agents work but take higher risk.</div>
+      </div>
+
+      <div class="tut-step" id="tut-5">
+        <div class="tut-step-title"><span class="tut-num">5</span> Resolving & Ending the Day</div>
+        <div class="tut-text">Hit <strong style="color:var(--accent)">▶ resolve</strong> to run all queued tests. Outcomes range from <strong style="color:var(--danger)">Catastrophic</strong> to <strong style="color:var(--accent)">Exceptional</strong>.</div>
+        <div class="tut-highlight">After resolving, click <strong>End Day</strong>. A summary shows the day's net changes. Each new day, entities and agents partially recover.</div>
+        <div class="tut-text">You <em>can</em> end the day without resolving — useful if you want to skip a day to let things cool down.</div>
+      </div>
+
+      <div class="tut-step" id="tut-6">
+        <div class="tut-step-title"><span class="tut-num">6</span> tips</div>
+        <div class="tut-highlight">
+          • Keep <strong>Mira (Suppressor)</strong> healthy — she's your breach responder.<br>
+          • Run <strong>Calming Protocol</strong> on high-breach entities regularly.<br>
+          • <strong>Deep Analysis</strong> accelerates discovery % quickly.<br>
+          • Hidden traits unlock at 50% discovery — check entity profiles.<br>
+          • If Stability drops below 30, prioritize calming over knowledge.<br>
+          • <strong>Win</strong> by reaching 200 Knowledge with all 4 entities at 100% discovery.
+        </div>
+        <div style="text-align:center;margin-top:14px;color:var(--text-dim);font-size:10px;letter-spacing:.06em;">// Good luck, Supervisor. The entities are watching. //</div>
+      </div>
+
+    </div>
+    <div class="tut-footer">
+      <div class="tut-dots" id="tutDots">
+        <div class="tut-dot active"></div><div class="tut-dot"></div><div class="tut-dot"></div>
+        <div class="tut-dot"></div><div class="tut-dot"></div><div class="tut-dot"></div>
+      </div>
+      <div class="tut-nav">
+        <button class="btn" id="tutPrev" style="display:none">← Back</button>
+        <button class="btn primary" id="tutNext">Next →</button>
+        <button class="btn" id="tutSkip" style="color:var(--text-dim)">Skip</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="help-btn" id="helpBtn">?</button>
+
+<script>
+(function(){
+const BASE_ENTITIES = [
+  {
+    id:"mirror",name:"Observation Mirror-07",code:"MIR-07",class:"T-02",
+    abnormalityClass:"COGNITION-REFLECTIVE",
+    temperament:40,instability:30,breach:15,stress:20,compliance:40,breachMeter:0,
+    behavior:"Deceptive",
+    description:"A tall, silver-backed mirror that reflects a slightly delayed version of reality. The delay varies between three and eleven seconds, with no consistent pattern recorded. Personnel consistently report seeing figures in the reflection that are not present in the room. The figures appear to be watching.",
+    quote:"\"I stood before it for the full observation window. At minute four, I saw myself turn and look back at me. I had not moved. I have requested reassignment.\" — Field Agent, Week 2 Intake Report",
+    workLog:"Day 14: Mirror responded to Agent Rhea's unscripted approach with what we can only describe as curiosity. Reflection lingered 22 seconds past her exit. Breach meter climbed without recorded cause.\nDay 21: Agent reported the reflection mouthed words. Transcript inconclusive. Recommend auditory dampeners.\nDay 29: Do NOT let injured staff enter the observation room. The mirror appears to notice.",
+    notes:["Responds strongly to cognitive and emotional tests.","Instability rises if observed for too long without interaction.","Low-temperance agents seem to get unexpectedly clear readings."],
+    tags:["Cognitive","Visual","Subtle"],
+    hiddenTraits:[
+      {name:"Prefers inexperienced agents",discovered:false,hint:"Agents with low Temperance get unusually detailed readings."},
+      {name:"Hates direct eye contact",discovered:false,hint:"Direct interaction raises stress sharply."}
+    ],
+    outcomeLines:{
+      catastrophic:["The reflection reached through. {agent} is not responding to calls. The mirror shows {agent} standing very still inside it.","Something looked back. {agent} has been found catatonic, facing the wall.","The mirror cracked — from the inside. {agent} is gone. There is a new figure in the reflection."],
+      bad:["{agent} stumbled back clutching their eyes. They say what they saw wasn't them.","The reflection refused to sync. {agent} became disoriented and required extraction.","Mirror-07 showed {agent} something. {agent} will not describe what."],
+      mixed:["Standard delay anomalies. {agent} noted elevated heart rate throughout.","The reflection lagged by almost thirty seconds. {agent} completed the session but remains unsettled."],
+      good:["Reflection synced briefly and yielded readable pattern data. {agent} performed well.","Mirror-07 appeared cooperative. Observation data within expected parameters."],
+      exceptional:["{agent} maintained composure through a full extended delay event. Clear behavioral data obtained — the reflection seemed almost pleased.","The reflection mimicked {agent} perfectly for the first time on record. Something in Mirror-07 has changed."]
+    },
+    breachLines:["Mirror-07 is no longer reflecting the room. It is reflecting somewhere else. All personnel are advised to cover reflective surfaces immediately.","The mirror has gone dark. Patrols report hearing footsteps that have no source. Mirror-07 is no longer in its frame."],
+    discovered:20,unlocked:true
+  },
+  {
+    id:"heart",name:"Pulsing Heart-β",code:"ORG-β3",class:"T-03",
+    abnormalityClass:"BIOLOGICAL-HOSTILE",
+    temperament:65,instability:55,breach:25,stress:40,compliance:25,breachMeter:0,
+    behavior:"Aggressive",
+    description:"A large organic mass suspended in saline fluid, roughly the size of a human torso, beating at an irregular tempo. The temperature in its containment cell fluctuates between 14°C and 41°C with no external cause. It is warm to the touch through the glass. Personnel who spend extended time near it report feeling their own heartbeats synchronize involuntarily.",
+    quote:"\"It knows when you're bleeding. I don't know how. It just — changes. The beat gets faster. Like it's excited.\" — Handler Kade, verbal debrief, Day 8",
+    workLog:"Day 3: Organic tissue shows no signs of decay despite complete isolation. Nutrient supply is unnecessary. We don't know what it's eating.\nDay 11: Agent with a minor cut entered for routine observation. Heart rate of the entity tripled within seconds. Agent evacuated. No incident — this time.\nDay 18: Rhythmic sound during Calming Protocol appeared to reduce agitation significantly. Cataloguing for further testing.",
+    notes:["Physical tests yield high knowledge but risk sudden agitation.","Instability spikes when left completely alone for a full day.","Injured agents draw its attention."],
+    tags:["Organic","Auditory","Aggressive"],
+    hiddenTraits:[
+      {name:"Calms with rhythmic sound",discovered:false,hint:"Repeated patterns during Calming Protocol are unusually effective."},
+      {name:"Targets injured agents",discovered:false,hint:"Injured staff in its presence face elevated risk."}
+    ],
+    outcomeLines:{
+      catastrophic:["The heart seized and then doubled in tempo. {agent} was pulled toward the tank. Recovery team found them — most of them — nearby.","Heart-β entered a rage state. {agent} was {agentState} before we could respond. The beating hasn't slowed.","The fluid in the tank turned dark. {agent} is gone. The heart beats faster now, as if satisfied."],
+      bad:["Heart-β surged. {agent} was struck by a containment blowout and sustained injuries before the room was sealed.","The entity's tempo spiked violently. {agent} was thrown back and will need medical attention."],
+      mixed:["Elevated aggression throughout. {agent} completed the session, but the heart rate hasn't returned to baseline.","Some useful behavioral data, but {agent} reported feeling watched for the duration."],
+      good:["Heart-β maintained stable rhythm during {agent}'s session. Clean interaction — for once.","The entity responded well. Rhythmic consistency throughout. {agent} exited without incident."],
+      exceptional:["The heart slowed to an almost peaceful beat as {agent} worked. First observed non-aggressive state. Extensive data gathered.","Heart-β synced with {agent}'s movements. The session produced the clearest behavioral readout to date."]
+    },
+    breachLines:["Heart-β has ruptured its containment tank. Organic fluid is spreading through the corridor. The beating is louder now — you can feel it in the walls.","The glass exploded outward. Heart-β is mobile. Do not approach. All personnel seal your wounds before evacuation."],
+    discovered:10,unlocked:false
+  },
+  {
+    id:"musicbox",name:"Music Box-Δ",code:"COG-Δ1",class:"T-01",
+    abnormalityClass:"COGNITION-AUDITORY",
+    temperament:20,instability:15,breach:5,stress:10,compliance:60,breachMeter:0,
+    behavior:"Passive",
+    description:"A small lacquered music box, approximately 12cm across, with no visible mechanism or power source. It plays a lullaby — always the same lullaby — but only when no one is directly looking at it. Motion sensors confirm it is silent when observed. Personnel on night shift have reported it playing through the walls. Prolonged exposure correlates with mild memory disruption and an inability to recall one's own name for several minutes.",
+    quote:"\"I know the melody now. It's been three weeks since I worked that wing and I still hear it when I'm trying to fall asleep. It's not unpleasant. That's what worries me.\" — Agent Rhea, post-rotation debrief",
+    workLog:"Day 2: Song detected at 0300h by motion sensor array. Confirmed silent upon visual inspection. Phenomenon repeats nightly.\nDay 9: Agent working in adjacent containment reported a 'calming sensation' during a panic response. Linked to Music Box-Δ activity. Filing for further review.\nDay 22: Three agents humming the same tune unprompted. None aware they were doing it.",
+    notes:["Low direct risk but can affect staff morale over time.","Best suited for long-term observation tests.","Has a documented soothing effect on panicked personnel."],
+    tags:["Cognitive","Auditory","Low-threat"],
+    hiddenTraits:[
+      {name:"Soothes panicked agents",discovered:false,hint:"Panicked agents near this entity during Support tests may stabilize."},
+      {name:"Broadcasts to adjacent containment",discovered:false,hint:"Other entities' instability may drop when this is active."}
+    ],
+    outcomeLines:{
+      catastrophic:["The song changed. We've never recorded this melody before. {agent} has not spoken since the session ended.","Music Box-Δ played while {agent} was watching. It has never done that. {agent} is staring at it. {agent} won't stop staring."],
+      bad:["{agent} exited the session humming. Couldn't recall the last ten minutes of their shift. Placed on observation.","The melody triggered a dissociative episode in {agent}. Escorted to medical. Box has been temporarily curtained."],
+      mixed:["Session completed without major incident. {agent} reports difficulty recalling specific details. Routine at this point.","Mild cognitive residue in {agent} post-session. Standard debrief protocol applied."],
+      good:["Music Box-Δ performed its usual song at a reduced tempo. Excellent observation window. {agent} performed well.","Clean session. {agent} noted the melody seemed 'almost intentional' today. Logged for analysis."],
+      exceptional:["The box played an extended suite — over four minutes, never before documented. {agent} captured the full sequence. Extraordinary data.","Music Box-Δ was unusually cooperative. {agent} recorded behavioral patterns not seen since initial containment."]
+    },
+    breachLines:["Music Box-Δ is playing continuously, audible across three wings. Personnel are reporting memory lapses and spatial disorientation. The song is getting louder.","Containment seal failed. The box is no longer in its case. We can hear the music but cannot locate the source."],
+    discovered:35,unlocked:false
+  },
+  {
+    id:"mask",name:"Porcelain Mask-Ω",code:"COG-Ω4",class:"T-04",
+    abnormalityClass:"COGNITION-POSSESSIVE",
+    temperament:55,instability:45,breach:30,stress:30,compliance:30,breachMeter:0,
+    behavior:"Parasitic",
+    description:"A featureless white porcelain mask with no eye holes, no markings, and no visible method of attachment. It appears in reflective surfaces — windows, monitors, pooled water — before physically manifesting within the facility. Personnel who encounter it describe a sensation of being appraised. Several highly loyal staff have reported dreams in which someone wearing the mask offers them 'a better position.'",
+    quote:"\"It doesn't want to escape. It wants to belong. That's so much worse.\" — Former Research Lead, final log entry before reassignment to Wing C",
+    workLog:"Day 1: Origin unknown. The mask was logged as part of a Wing B transfer that has no documented sender. All inquiries have been flagged as restricted.\nDay 14: Agent Sol reported waking to find the mask 'watching' from the corner of their quarters. Quarters are in the residential block, not containment.\nDay 30: Do not assign your most loyal personnel. We lost someone that way. Don't repeat our mistake.",
+    notes:["Locked at start — unlocks at sufficient knowledge threshold.","Highly loyal agents should be assigned with extreme caution.","Deep Analysis carries unique risks with this entity."],
+    tags:["Cognitive","Possessive","High-risk"],
+    hiddenTraits:[
+      {name:"Affinity to high Loyalty agents",discovered:false,hint:"Loyal agents are at elevated risk of adverse events."},
+      {name:"Weakened by group suppression",discovered:false,hint:"Multiple agents assigned nearby reduce its breach chance."}
+    ],
+    outcomeLines:{
+      catastrophic:["{agent} entered the chamber and placed the mask on voluntarily. We don't know when it happened. The person who came out is not entirely {agent} anymore.","The mask attached. {agent} walked back to their workstation and sat down. They answered every question correctly. Something is wrong with their eyes.","Mask-Ω has chosen {agent}. We consider this a total loss. {agent} smiled at us through the camera."],
+      bad:["{agent} spent too long in close proximity. They are functional but report gaps in their memory and an 'unfamiliar fondness' for the mask.","{agent} was found holding the mask. No explanation given. Placed on cognitive monitoring for seventy-two hours."],
+      mixed:["Session completed. {agent} performed the protocol correctly but seemed reluctant to leave.","Mask-Ω was observant throughout. {agent} reports the mask felt 'attentive.' Behavioral data is inconclusive."],
+      good:["Maintained professional distance. {agent} completed the session without incident and reported no anomalous impressions.","Mask-Ω remained stationary. Clean interaction window. {agent} handled the proximity without cognitive drift."],
+      exceptional:["{agent} maintained clinical detachment throughout a full extended window. The mask did not attempt approach. Remarkable self-control.","First recorded instance of Mask-Ω retreating from an agent. Whatever {agent} projected, the entity found it disagreeable. Extensive data recorded."]
+    },
+    breachLines:["Mask-Ω is no longer in containment. We have a positive ID — it is wearing Agent {agent}'s face. All personnel are to verify identity before opening any door.","The mask has been passed, voluntarily, between three staff members. We cannot determine who currently holds it. Lock down interpersonal zones immediately."],
+    discovered:0,unlocked:false
+  },
+  {
+    id:"static",name:"Shadow Static-§",code:"COG-§5",class:"T-05",
+    abnormalityClass:"PHENOMENON-SENSORY",
+    temperament:55,instability:65,breach:35,stress:50,compliance:5,breachMeter:0,
+    behavior:"Deceptive",
+    description:"A silhouette composed entirely of visual static — the kind seen on an untuned screen — hovering at approximately 1.8m height in the center of its containment cell. It rotates slowly to face whichever corner personnel approach from. Prolonged visual contact results in acute headaches, nausea, and documented cases of permanent scotoma. It does not move. It does not have to.",
+    quote:"\"I know it's just standing there. I know it's not doing anything. But it's watching me and I can feel it and I need you to understand — that is not nothing.\" — Agent Kade, Day 12 psychological review",
+    workLog:"Day 5: Static field intensified when Agent Mira made direct eye contact during observation. Recommend mirrored visors for all personnel entering this wing.\nDay 13: Entity appears entirely passive until 'bothered' — our best current classification for direct sensory engagement. Bother it at your own risk.\nDay 20: Repeated interaction by the same agent seems to generate elevated aggression responses. Rotate personnel. Do not let it learn a face.",
+    notes:["Sensory tests with an injured employee lead to severe outcomes.","Will not attack employees unless provoked.","Hates direct contact — treat it as background phenomenon, not a subject."],
+    tags:["Phenomenon","Sensory","Deceptive"],
+    hiddenTraits:[
+      {name:"Calms without sensory testing",discovered:false,hint:"Repetition and familiarity provoke it. Rest cycles reduce its aggression."},
+      {name:"Targets employees that bothered it",discovered:false,hint:"Repeated use of the same agent increases their personal risk significantly."}
+    ],
+    outcomeLines:{
+      catastrophic:["The static expanded suddenly. {agent} was inside it before anyone could react. What we retrieved was alive, technically, but the eyes no longer focus on anything in this room.","Shadow Static-§ turned fully toward {agent} and held. {agent} began screaming and could not be made to stop for eleven minutes.","The silhouette reached. We have no other word for it. {agent} is in medical. The attending physician has requested a transfer."],
+      bad:["{agent} broke eye contact protocol. Headaches are already severe. Documenting visual acuity loss — hoping it's temporary.","The static discharged. {agent} was caught in the peripheral field and will need observation for neurological symptoms."],
+      mixed:["Session completed without major incident. {agent} maintained the prescribed avoidance angle. Mild headache reported.","Passive session. Entity observed the proceedings without visible response. Data adequate."],
+      good:["Shadow Static-§ remained dormant throughout. {agent} used the mirrored visor protocol — recommend standardizing this.","Clean behavioral window. The entity tracked {agent}'s movement but made no aggression response."],
+      exceptional:["{agent} completed the full observation window without a single direct-eye event. The static field actually seemed to settle. Remarkable discipline.","Entity appeared calm — unusually so. {agent}'s passive approach yielded the clearest behavioral pattern we have recorded."]
+    },
+    breachLines:["Shadow Static-§ has left its cell. The static field is now moving through the corridors. Do not look directly at it. Do not look directly at anything that might be it.","All camera feeds in Wing A are showing static. We cannot confirm whether this is the entity or equipment failure. Treat it as the entity."],
+    discovered:10,unlocked:false
+  },
+  {
+    id:"rotary",name:"Distorted Rotary-ʘ",code:"COG-ʘ6",class:"T-06",
+    abnormalityClass:"ARTIFACT-BIOLOGICAL",
+    temperament:15,instability:70,breach:40,stress:30,compliance:15,breachMeter:0,
+    behavior:"Parasitic",
+    description:"A rotary telephone assembled from bone, desiccated vein tissue, and a substance resembling flesh in advanced decomposition. It rings continuously — a sound that our instruments cannot fully capture, described by staff as 'wrong in the middle.' Answering it is prohibited. Proximity beyond six minutes correlates with organ irregularities. At twelve minutes, subjects begin to describe hearing a voice between the rings.",
+    quote:"\"I picked it up once. Just to make it stop. There was someone on the line. They knew my name. They knew everything. They told me I was going to be okay. I hung up. I don't think I'm going to be okay.\" — [REDACTED], Week 1. Status: Missing.",
+    workLog:"Day 1: Phone was discovered ringing in a sealed crate during intake processing. Crate had not been opened since original shipment. Origin of shipment: unknown sender, address does not exist.\nDay 7: Do not use audio-based test protocols with this entity. It responds to sound as invitation.\nDay 15: Agent with documented hearing loss showed ELEVATED risk compared to agents without. We don't understand why. We are working on it.",
+    notes:["Do not answer the phone. This is a standing order, not a suggestion.","Auditory tests treat the ringing as a call-and-response — do not engage with that logic.","Organ failure onset is gradual. Psychological decay precedes physical symptoms."],
+    tags:["Artifact","Auditory","Parasitic"],
+    hiddenTraits:[
+      {name:"Calms with sensory testing",discovered:false,hint:"Non-auditory sensory protocols interrupt the ring cycle effectively."},
+      {name:"Targets agents with hearing loss",discovered:false,hint:"Somehow, it knows. Agents with impaired hearing face unknown elevated risk."}
+    ],
+    outcomeLines:{
+      catastrophic:["{agent} answered the phone. We told them not to. They said they could hear someone they recognized. We have locked the cell. {agent} is still inside, on the line.","The ring changed frequency. {agent} began describing internal pain before we could complete evacuation. They are in surgery. We are not optimistic.","We found {agent} holding the receiver and smiling. They have been given a clean bill of psychological health by someone who is also smiling in a way we do not recognize."],
+      bad:["{agent} spent too long in range. Cardiac irregularities flagged. They report hearing the ring even now, outside the cell, in the quiet.","Distorted Rotary-ʘ rang twice in a different tone during {agent}'s session. {agent} has been referred to medical for abdominal imaging."],
+      mixed:["Session executed with auditory blockers. {agent} completed the window. Some residual tinnitus noted in post-debrief.","Managed exposure. {agent} did not approach the receiver. Data collected from safe distance."],
+      good:["{agent} conducted a clean non-auditory session. The ringing was muffled to tolerable levels. Good behavioral data.","Protocol adhered to correctly. {agent} reported no anomalous symptoms. This is an increasingly rare outcome."],
+      exceptional:["{agent} completed an extended session without any auditory engagement. The phone was silent for forty seconds — the longest recorded silence since intake. Extraordinary data.","Rotary-ʘ appeared to 'give up' during {agent}'s session — ring frequency dropped to its lowest recorded level. Whatever {agent} did, log it immediately."]
+    },
+    breachLines:["Distorted Rotary-ʘ is no longer in its cell. The ringing can be heard throughout the facility. Do not pick up any phone. Do not answer any call. Do not listen to anyone who says it's okay to pick up the phone.","Every phone in Wing A is ringing simultaneously. Rotary-ʘ's cell is empty. Personnel are reporting receiving calls from deceased colleagues."],
+    discovered:10,unlocked:false
+  },
+  ];
+
+const BASE_AGENTS = [
+  {id:"a1",name:"Rhea",role:"Researcher",fortitude:30,prudence:45,temperance:45,justice:25,loyalty:60,state:"Healthy",sanity:100,xp:0,
+   bio:"Former academic. Transferred from Wing C under circumstances she doesn't discuss. Her observation notes are the most thorough on record and the most difficult to read without feeling watched yourself."},
+  {id:"a2",name:"Kade",role:"Handler",fortitude:45,prudence:30,temperance:30,justice:40,loyalty:55,state:"Healthy",sanity:100,xp:0,
+   bio:"Nine years in containment work. Has lost three colleagues to breach events and does not appear to have processed any of them. Effective. Do not ask him about Wing B."},
+  {id:"a3",name:"Mira",role:"Suppressor",fortitude:55,prudence:35,temperance:25,justice:50,loyalty:50,state:"Healthy",sanity:100,xp:0,
+   bio:"Prior military, reassigned to containment after an incident the file describes only as 'contact with anomalous phenomenon.' She says she's fine. Her suppression record is perfect. We choose to believe her."},
+  {id:"a4",name:"Sol",role:"Medic",fortitude:35,prudence:45,temperance:35,justice:30,loyalty:65,state:"Healthy",sanity:100,xp:0,
+   bio:"Facility medic, cross-trained in abnormality response. Disturbingly calm in all documented emergencies. The other agents trust her completely. We're not sure why that makes us uneasy."},
+
+{id:"a5",name:"Eira",role:"Control Team Agent",fortitude:35,prudence:40,temperance:30,justice:25,loyalty:55,state:"Healthy",sanity:96,xp:0,unlocked:false,gachaCost:20,
+ bio:"Assigned to Control after a containment breach left her previous department unstaffed. Keeps her uniform immaculate. Her smile never reaches her eyes."},
+
+{id:"a6",name:"Jun",role:"Information Team Clerk",fortitude:20,prudence:60,temperance:45,justice:30,loyalty:70,state:"Healthy",sanity:100,xp:0,unlocked:false,gachaCost:25,
+ bio:"Processes observation data faster than anyone else. Claims he can 'hear the abnormalities whispering through the reports.' No one has disproved this."},
+
+{id:"a7",name:"Tessa",role:"Training Team Instructor",fortitude:45,prudence:35,temperance:50,justice:40,loyalty:65,state:"Injured",sanity:89,xp:0,unlocked:false,gachaCost:30,
+ bio:"Teaches new employees how to survive their first week. Her lectures include long pauses where she stares at the ceiling, as if waiting for something to move."},
+
+{id:"a8",name:"Riven",role:"Safety Team Medic",fortitude:50,prudence:55,temperance:40,justice:35,loyalty:75,state:"Healthy",sanity:94,xp:0,unlocked:false,gachaCost:35,
+ bio:"Specializes in treating psychological trauma from exposure events. Keeps a jar of static‑burned glass on his desk. Says it helps him 'remember what not to forget'."},
+
+{id:"a9",name:"Liora",role:"Extraction Team Operative",fortitude:60,prudence:30,temperance:25,justice:45,loyalty:50,state:"Injured",sanity:78,xp:0,unlocked:false,gachaCost:40,
+ bio:"Recovered from a direct encounter with Fracture Bloom‑§. Her left arm still refracts light unnaturally. Requests for reassignment have been denied."},
+
+{id:"a10",name:"Cass",role:"Records Archivist",fortitude:25,prudence:65,temperance:55,justice:20,loyalty:80,state:"Stable",sanity:98,xp:0,unlocked:false,gachaCost:45,
+ bio:"Responsible for maintaining containment logs. Occasionally adds entries no one remembers writing. When questioned, insists the system 'needed to remember them'."},
+
+{id:"a11",name:"Verrin",role:"Disciplinary Team Officer",fortitude:55,prudence:40,temperance:35,justice:60,loyalty:68,state:"Healthy",sanity:92,xp:0,unlocked:false,gachaCost:50,
+ bio:"Enforces protocol with unnerving calm. His office door is always locked, yet reports show him entering and leaving freely. The cameras never catch it."},
+
+{id:"a12",name:"Nia",role:"Central Command Liaison",fortitude:40,prudence:50,temperance:45,justice:55,loyalty:90,state:"Healthy",sanity:100,xp:0,unlocked:false,gachaCost:60,
+ bio:"Speaks in clipped sentences and never raises her voice. Rumors say she once negotiated with an abnormality...and won."},
+
+{id:"a13",name:"BongBong",role:"Drugs Person",fortitude:10,prudence:30,temperance:60,justice:-10,loyalty:90,state:"Injured",sanity:1,xp:0,unlocked:false,gachaCost:15,
+ bio:"Well, here we are. Drugs again..."}
+
+];
+
+const TESTS = [
+  {id:"observe",name:"Passive Observation",type:"Cognitive",risk:10,reward:10,desc:"Monitor through cameras and sensors without direct contact.",focus:"prudence",focusLabel:"Prudence"},
+
+  {id:"interview",name:"Guided Interaction",type:"Contact",risk:18,reward:18,desc:"Send an agent to interact via scripted protocol.",focus:"temperance",focusLabel:"Temperance"},
+
+  {id:"stress",name:"Stress Induction",type:"Stress",risk:30,reward:28,desc:"Expose the entity to controlled stressors to map thresholds.",focus:"fortitude",focusLabel:"Fortitude"},
+
+  {id:"soothe",name:"Calming Protocol",type:"Support",risk:6,reward:7,desc:"Apply soothing stimuli to reduce agitation. Reduces breach meter.",focus:"prudence",focusLabel:"Prudence"},
+
+  {id:"suppress",name:"Suppression Drill",type:"Suppression",risk:22,reward:16,desc:"Simulated breach response to test containment procedures.",focus:"justice",focusLabel:"Justice"},
+
+  {id:"deepanalyze",name:"Deep Analysis",type:"Cognitive",risk:20,reward:22,desc:"Intensive behavioral study. Greatly boosts discovery %.",focus:"prudence",focusLabel:"Prudence+Loyalty",isFocusDual:true},
+
+{id:"mindprobe",name:"Mind Probe",type:"Cognitive",risk:28,reward:26,
+ desc:"A focused mental intrusion test. Extracts deeper behavioral patterns at the cost of employee clarity.",
+ focus:"prudence",focusLabel:"Prudence+Temperance",isFocusDual:true},
+
+{id:"harmonize",name:"Emotional Harmonization",type:"Empathy",risk:18,reward:20,
+ desc:"Attempts to align the employee’s emotional state with the abnormality. Useful for calming volatile entities.",
+ focus:"temperance",focusLabel:"Temperance",isFocusDual:false},
+
+{id:"pulsecheck",name:"Pulse Check",type:"Instinct",risk:12,reward:14,
+ desc:"Basic stability assessment. Measures the entity’s immediate stress response to human presence.",
+ focus:"fortitude",focusLabel:"Fortitude",isFocusDual:false},
+
+{id:"resonance",name:"Resonance Mapping",type:"Cognitive",risk:30,reward:32,
+ desc:"High‑risk sensory synchronization test. Can rapidly increase discovery but destabilizes both parties.",
+ focus:"prudence",focusLabel:"Prudence+Loyalty",isFocusDual:true},
+
+{id:"soothe",name:"Soothe Protocol",type:"Empathy",risk:10,reward:12,
+ desc:"Low‑impact emotional reassurance. Often used to prevent early‑stage meltdowns.",
+ focus:"temperance",focusLabel:"Temperance+Justice",isFocusDual:true},
+
+{id:"pressuretest",name:"Pressure Test",type:"Instinct",risk:25,reward:24,
+ desc:"Applies controlled stress to observe aggression thresholds. Not recommended for fragile employees.",
+ focus:"fortitude",focusLabel:"Fortitude+Prudence",isFocusDual:true},
+
+{id:"patterntrace",name:"Pattern Trace",type:"Cognitive",risk:22,reward:28,
+ desc:"Tracks micro‑behaviors and repeating motifs. Particularly effective on phenomenon‑type abnormalities.",
+ focus:"prudence",focusLabel:"Prudence",isFocusDual:false},
+
+{id:"rapport",name:"Rapport Session",type:"Empathy",risk:15,reward:18,
+ desc:"Attempts to build a stable emotional link. Results vary wildly depending on the abnormality’s temperament.",
+ focus:"temperance",focusLabel:"Temperance+Loyalty",isFocusDual:true},
+
+{id:"containstrain",name:"Containment Strain Test",type:"Instinct",risk:35,reward:30,
+ desc:"Pushes the abnormality’s physical limits to evaluate breach potential. Extremely dangerous if misjudged.",
+ focus:"fortitude",focusLabel:"Fortitude",isFocusDual:false},
+
+{id:"echoanalysis",name:"Echo Analysis",type:"Cognitive",risk:16,reward:20,
+ desc:"Analyzes residual energy signatures left after interaction. Safe, but mentally draining.",
+ focus:"prudence",focusLabel:"Prudence",isFocusDual:false}
+
+];
+
+const DAILY_BRIEFINGS = [
+  "Good morning. All personnel are reminded that emotional responses to containment subjects are understandable and should be reported to your supervisor immediately.",
+  "Today's productivity targets have been updated. Please remember that knowledge extraction is the primary mission. Personnel welfare is a secondary concern — and a distant one.",
+  "Reminder: the sounds you hear in the walls between 0200h and 0400h are within documented parameters. Do not investigate. Do not record. Return to sleep.",
+  "Management has noted an increase in personnel requesting reassignment. These requests are under review. In the meantime, all staff are expected to maintain operational standards.",
+  "The facility thanks you for your continued service. Statistically, you are more likely to survive today than you were yesterday. We find this encouraging.",
+  "All agents are reminded: entities do not feel. They do not hope. They do not grieve. If you believe otherwise, please report to psychological review immediately.",
+  "Weather: irrelevant. You are underground. Focus on your work.",
+  "A colleague in Wing B has been declared Missing In Action. Their workload has been redistributed. Their belongings will be inventoried by end of week.",
+  "Please note: the correct response to unusual behavior from a contained subject is documentation, not engagement. Curiosity is a liability.",
+  "Today's efficiency rating will be logged and reviewed. Management reminds you that hesitation during containment procedures has a measurable cost."
+];
+
+const LOW_SANITY_LINES = [
+  " {agent} filed the incident report but left the last page blank.",
+  " {agent} was found in the break room at 0300h, sitting quietly. No explanation given.",
+  " {agent} asked to be reassigned. Request noted.",
+  " {agent} has begun referring to the entity by name — a name we have no record of assigning.",
+  " {agent} is still functional. That's what matters.",
+  " {agent} did not eat today. This has been logged.",
+  " Psych review scheduled for {agent}. They declined to comment.",
+  " {agent} has begun humming. No one has identified the melody."
+];
+
+const MILESTONES = [
+  {id:"k50",label:"50 Knowledge — Unlock advanced tests",knowledgeReq:50,done:false},
+  {id:"k100",label:"100 Knowledge — Porcelain Mask unlocks",knowledgeReq:100,done:false},
+  {id:"disc50",label:"All entities at 50% discovery",discReq:50,done:false},
+  {id:"disc100",label:"All entities fully discovered",discReq:100,done:false},
+  {id:"k200",label:"200 Knowledge — WIN condition",knowledgeReq:200,done:false}
+];
+
+let entities, agents, state;
+
+function freshState() {
+  entities=JSON.parse(JSON.stringify(BASE_ENTITIES))
+  agents=JSON.parse(JSON.stringify(BASE_AGENTS))
+  state={
+    day:1,actionsMax:4,actionsUsed:0,
+    stability:100,knowledge:0,
+    selectedEntityId:null,selectedAgentId:null,selectedTestId:null,
+    assignments:[],resolved:false,
+    daySummary:{stabilityDelta:0,knowledgeDelta:0,events:[]},
+    milestones:JSON.parse(JSON.stringify(MILESTONES)),
+    gameOver:false,won:false
+  }
+}
+
+const $=id=>document.getElementById(id)
+const entityListEl=$('entityList')
+const entityProfileEl=$('entityProfile')
+const testsListEl=$('testsList')
+const assignmentsListEl=$('assignmentsList')
+const logEl=$('log')
+const agentListEl=$('agentList')
+const facilityPanel=$('facilityPanel')
+const milestonePanel=$('milestonePanel')
+const selAgentLabel=$('selAgentLabel')
+const assignCount=$('assignCount')
+const topStabFill=$('topStabFill'), topStabVal=$('topStabVal'), topStabEl=$('topStability')
+const topKnow=$('topKnow'), topRisk=$('topRisk'), topActions=$('topActions')
+const topDay=$('topDay'), dayBadgeEl=$('dayBadge')
+const footDay=$('footDay'), footActions=$('footActions')
+const sDot1=$('sDot1'),sLbl1=$('sLbl1')
+const sDot2=$('sDot2'),sLbl2=$('sLbl2')
+const sDot3=$('sDot3'),sLbl3=$('sLbl3')
+const summaryOverlay=$('summaryOverlay')
+const gameoverOverlay=$('gameoverOverlay')
+const winOverlay=$('winOverlay')
+const sumDayEl=$('sumDay'),sumStabEl=$('sumStability'),sumKnowEl=$('sumKnowledge'),sumEventsEl=$('sumEvents')
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const getEntity=id=>entities.find(e=>e.id===id)
+const getAgent=id=>agents.find(a=>a.id===id)
+
+function log(text,type,outcomeTag){
+  const d = document.createElement('div');
+  d.className = 'log-line' + (type ? ' '+type : '');
+  const tag = document.createElement('span');
+  tag.className = 'day-tag';
+  tag.textContent = '[D'+state.day+'] ';
+  d.appendChild(tag);
+  if (outcomeTag) {
+    const ot = document.createElement('span');
+    ot.className = 'outcome-tag '+outcomeTag;
+    ot.textContent = outcomeTag;
+    d.appendChild(ot);
+    d.appendChild(document.createTextNode(' '));
+  }
+  d.appendChild(document.createTextNode(text));
+  logEl.appendChild(d);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function addEvent(txt){state.daySummary.events.push(txt)}
+
+function flashEl(el,type){
+  el.classList.remove('flash-good','flash-bad');
+  void el.offsetWidth;
+  el.classList.add(type === 'good' ? 'flash-good' : 'flash-bad');
+}
+
+function renderEntities(){
+  entityListEl.innerHTML = '';
+  let count = 0;
+  entities.forEach(ent => {
+    const card = document.createElement('div');
+    const isLocked = !ent.unlocked;
+    card.className = 'entity-card'
+      + (state.selectedEntityId === ent.id ? ' selected' : '')
+      + (ent.breachMeter >= 70 && !isLocked ? ' breach-warn' : '')
+      + (isLocked ? ' locked' : '');
+    card.dataset.id = ent.id;
+
+    const nameLine = document.createElement('div');
+    nameLine.className = 'en-name';
+    nameLine.innerHTML = (isLocked ? '🔒 ' : '') + ent.name + ' <span class="code">'+ent.code+'</span>';
+
+    const sub = document.createElement('div');
+    sub.className = 'en-sub';
+    sub.textContent = 'Class '+ent.class+' · Discovery: '+Math.round(ent.discovered)+'% · '+ent.behavior;
+
+    const statLine = document.createElement('div');
+    statLine.style.cssText = 'font-size:10px;color:var(--text-dim);margin-top:2px;';
+    let breachCol = ent.breachMeter >= 70 ? 'var(--danger)' : ent.breachMeter >= 40 ? 'var(--warn)' : 'var(--text-dim)';
+    statLine.innerHTML = 'Instab: '+Math.round(ent.instability)+' · Breach risk: '+ent.breach+'% · Meter: <span style="color:'+breachCol+';font-weight:bold">'+Math.round(ent.breachMeter)+'/100</span>';
+
+    const meter = document.createElement('div');
+    meter.className = 'breach-meter';
+    const fill = document.createElement('div');
+    fill.className = 'breach-fill' + (ent.breachMeter>=70?' danger':ent.breachMeter>=40?' warn':'');
+    fill.style.width = clamp(ent.breachMeter,0,100)+'%';
+    meter.appendChild(fill);
+
+    card.appendChild(nameLine);
+    card.appendChild(sub);
+    if (!isLocked) {
+      card.appendChild(statLine);
+      card.appendChild(meter);
+      count++;
+    }
+    card.addEventListener('click', () => {
+      if (isLocked) { log('locked — need more knowledge','warn'); return; }
+      state.selectedEntityId = ent.id;
+      renderEntities();
+      renderEntityProfile();
+      updateSelectionBar();
+    });
+    entityListEl.appendChild(card);
+  });
+  $('entityCount').textContent = count+'/'+entities.length+' active';
+}
+
+function renderEntityProfile(){
+  const ent = getEntity(state.selectedEntityId);
+  if (!ent) {
+    entityProfileEl.innerHTML = '<div style="padding:10px;font-size:11px;color:var(--text-dim)">Select an entity to view its profile.</div>';
+    return;
+  }
+  entityProfileEl.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.className = 'profile-title';
+  title.textContent = ent.name+' ('+ent.code+')';
+
+  const sub = document.createElement('div');
+  sub.className = 'profile-sub';
+  sub.textContent = (ent.abnormalityClass||'CLASS UNKNOWN')+' · Class '+ent.class+' · Discovery: '+Math.round(ent.discovered)+'%';
+
+  const descBlock = mkProfileBlock('containment file', ent.description);
+
+  let quoteBlock = null;
+  if (ent.quote) {
+    quoteBlock = document.createElement('div');
+    quoteBlock.className = 'profile-block';
+    const ql = document.createElement('div'); ql.className='profile-label'; ql.textContent='staff record';
+    const qv = document.createElement('div');
+    qv.style.cssText = 'font-style:italic;color:var(--text-dim);font-size:10px;line-height:1.7;border-left:2px solid var(--border2);padding-left:8px;';
+    qv.textContent = ent.quote;
+    quoteBlock.appendChild(ql); quoteBlock.appendChild(qv);
+  }
+
+  let workLogBlock = null;
+  if (ent.workLog && ent.discovered >= 30) {
+    workLogBlock = mkProfileBlock('work log (partial)', ent.workLog);
+  } else if (ent.workLog) {
+    workLogBlock = document.createElement('div');
+    workLogBlock.className = 'profile-block';
+    const wl = document.createElement('div'); wl.className='profile-label'; wl.textContent='Work Log';
+    const wv = document.createElement('div');
+    wv.style.cssText = 'font-size:10px;color:var(--text-dim);font-style:italic;';
+    wv.textContent = '[Classified — requires '+30+'% discovery to access]';
+    workLogBlock.appendChild(wl); workLogBlock.appendChild(wv);
+  }
+
+  const notesBlock = mkProfileBlock('notes', ent.notes.map(n=>'• '+n).join('\n'));
+
+  const statsBlock = document.createElement('div');
+  statsBlock.className = 'profile-block';
+  const sl = document.createElement('div'); sl.className='profile-label'; sl.textContent='stats';
+  const sr = document.createElement('div'); sr.className='stat-row';
+  [
+    {l:'Temperament',v:Math.round(ent.temperament)},
+    {l:'Instability',v:Math.round(ent.instability)},
+    {l:'Stress',v:Math.round(ent.stress)},
+    {l:'Compliance',v:Math.round(ent.compliance)},
+    {l:'Breach Risk',v:ent.breach+'%'},
+    {l:'Breach Meter',v:Math.round(ent.breachMeter)+'/100'},
+  ].forEach(({l,v})=>{
+    const box=document.createElement('div'); box.className='stat-box';
+    box.innerHTML='<div class="stat-box-label">'+l+'</div><div class="stat-box-val">'+v+'</div>';
+    sr.appendChild(box);
+  });
+  statsBlock.appendChild(sl); statsBlock.appendChild(sr);
+
+  const tagsBlock = document.createElement('div');
+  tagsBlock.className = 'profile-block';
+  const tl = document.createElement('div'); tl.className='profile-label'; tl.textContent='tags';
+  const tv = document.createElement('div');
+  ent.tags.forEach(t => {
+    const s=document.createElement('span'); s.className='tag'; s.textContent=t; tv.appendChild(s);
+  });
+  ent.hiddenTraits.forEach(tr => {
+    const s=document.createElement('span'); s.className='tag hidden'; s.textContent=tr.discovered?tr.name:'???'; tv.appendChild(s);
+  });
+  tagsBlock.appendChild(tl); tagsBlock.appendChild(tv);
+
+  const hintsBlock = document.createElement('div');
+  hintsBlock.className = 'profile-block';
+  const hl = document.createElement('div'); hl.className='profile-label'; hl.textContent='hints';
+  const hv = document.createElement('div');
+  ent.hiddenTraits.forEach(tr => {
+    const d = document.createElement('div');
+    d.style.marginBottom = '4px';
+    if (tr.discovered) {
+      d.className = 'trait-discovered';
+      d.innerHTML = '✓ <strong>'+tr.name+'</strong>';
+    } else {
+      d.className = 'trait-hint';
+      d.textContent = '? '+tr.hint;
+    }
+    hv.appendChild(d);
+  });
+  hintsBlock.appendChild(hl); hintsBlock.appendChild(hv);
+
+  entityProfileEl.appendChild(title);
+  entityProfileEl.appendChild(sub);
+  entityProfileEl.appendChild(descBlock);
+  if (quoteBlock) entityProfileEl.appendChild(quoteBlock);
+  entityProfileEl.appendChild(notesBlock);
+  entityProfileEl.appendChild(statsBlock);
+  entityProfileEl.appendChild(tagsBlock);
+  entityProfileEl.appendChild(hintsBlock);
+  if (workLogBlock) entityProfileEl.appendChild(workLogBlock);
+}
+
+function mkProfileBlock(label,text){
+  const b = document.createElement('div');
+  b.className = 'profile-block';
+  const l = document.createElement('div'); l.className='profile-label'; l.textContent=label;
+  const v = document.createElement('div'); v.className='profile-value'; v.style.whiteSpace='pre-line'; v.textContent=text;
+  b.appendChild(l); b.appendChild(v);
+  return b;
+}
+
+function renderTests(){
+  testsListEl.innerHTML = '';
+  TESTS.forEach(test => {
+    const card = document.createElement('div');
+    card.className = 'test-card'+(state.selectedTestId===test.id?' selected':'');
+
+    const riskCls = test.risk>=25 ? 'bad' : test.risk>=15 ? 'warn' : 'good';
+    card.innerHTML =
+      '<div class="test-name">'+test.name+'</div>'+
+      '<div class="test-meta">'+
+        '<span class="test-risk">Risk: '+test.risk+'</span> · '+
+        '<span class="test-reward">Know: +'+test.reward+'</span> · '+
+        '<span class="test-focus">Stat: '+test.focusLabel+'</span>'+
+      '</div>'+
+      '<div class="test-meta" style="margin-top:2px;font-style:italic;">'+test.desc+'</div>';
+
+    card.addEventListener('click', () => {
+      state.selectedTestId = test.id;
+      renderTests();
+      updateSelectionBar();
+      log('Test selected: '+test.name+'. Now pick an entity, then an agent.', 'sys');
+    });
+    testsListEl.appendChild(card);
+  });
+}
+
+function renderAssignments(){
+  assignmentsListEl.innerHTML = '';
+  if (!state.assignments.length) {
+    const e = document.createElement('div');
+    e.className = 'empty-label';
+    e.textContent = 'no assignments yet';
+    assignmentsListEl.appendChild(e);
+  } else {
+    state.assignments.forEach((as, idx) => {
+      const agent = getAgent(as.agentId);
+      const ent   = getEntity(as.entityId);
+      const test  = TESTS.find(t=>t.id===as.testId);
+      const card  = document.createElement('div');
+      card.className = 'assignment-card';
+      card.title = 'Click to cancel this assignment';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'assignment-label';
+      lbl.innerHTML =
+        '<strong style="color:var(--accent)">'+(agent?agent.name:'?')+'</strong>'+
+        ' → '+
+        '<strong>'+(ent?ent.name:'?')+'</strong>'+
+        '<div style="font-size:9px;color:var(--text-dim);margin-top:1px;">'+(test?test.name:'?')+'</div>';
+
+      const rm = document.createElement('div');
+      rm.className = 'remove';
+      rm.textContent = '✕';
+
+      card.appendChild(lbl);
+      card.appendChild(rm);
+
+      card.addEventListener('click', () => {
+        state.assignments.splice(idx,1);
+        state.actionsUsed = clamp(state.actionsUsed-1,0,state.actionsMax);
+        renderAssignments();
+        updateTopBar();
+      });
+      assignmentsListEl.appendChild(card);
+    });
+  }
+  assignCount.textContent = state.assignments.length+'/'+state.actionsMax;
+}
+
+function renderAgents(){
+  agentListEl.innerHTML = '';
+  agents.forEach(agent => {
+    if (agent.unlocked === false) {
+      const card = document.createElement('div');
+      card.className = 'gacha-locked-card';
+      const canAfford = state.knowledge >= agent.gachaCost;
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+          '<div>' +
+            '<div class="ag-name" style="opacity:.7">&#128274; ' + agent.name + ' <span class="ag-role">' + agent.role + '</span></div>' +
+            '<div style="font-size:9px;color:var(--text-dim);margin-top:2px;">Roll to Recruit &middot; Cost: ' + agent.gachaCost + ' KP per roll</div>' +
+          '</div>' +
+          '<button class="gacha-btn"' + (canAfford ? '' : ' disabled') + ' data-aid="' + agent.id + '">' +
+            (canAfford ? 'Roll' : 'Need ' + agent.gachaCost + ' KP') +
+          '</button>' +
+        '</div>';
+      const btn = card.querySelector('.gacha-btn');
+      if (btn && canAfford) btn.addEventListener('click', () => openGacha(agent));
+      agentListEl.appendChild(card);
+      return;
+    }
+    const unavail = agent.state==='Dead'||agent.state==='Missing';
+    const card = document.createElement('div');
+    card.className = 'agent-card'
+      +(state.selectedAgentId===agent.id?' selected':'')
+      +(unavail?' unavailable':'');
+
+    const nameLine = document.createElement('div');
+    nameLine.className = 'ag-name';
+    nameLine.innerHTML = agent.name+' <span class="ag-role">'+agent.role+'</span>';
+
+    const stateLine = document.createElement('div');
+    stateLine.className = 'ag-state '+agent.state;
+    stateLine.textContent = agent.state;
+
+    const statsLine = document.createElement('div');
+    statsLine.className = 'ag-stats';
+    const sanity = agent.sanity !== undefined ? agent.sanity : 100;
+    const sanityCol = sanity<=30?'var(--danger)':sanity<=60?'var(--warn)':'var(--accent)';
+    statsLine.innerHTML =
+      '<div class="ag-stat"><span>F:</span><strong>'+agent.fortitude+'</strong></div>'+
+      '<div class="ag-stat"><span>P:</span><strong>'+agent.prudence+'</strong></div>'+
+      '<div class="ag-stat"><span>T:</span><strong>'+agent.temperance+'</strong></div>'+
+      '<div class="ag-stat"><span>J:</span><strong>'+agent.justice+'</strong></div>'+
+      '<div class="ag-stat"><span>L:</span><strong>'+agent.loyalty+'</strong></div>'+
+      '<div class="ag-stat"><span>XP:</span><strong>'+agent.xp+'</strong></div>'+
+      '<div class="ag-stat" style="margin-left:auto"><span style="color:'+sanityCol+'">Sanity: </span><strong style="color:'+sanityCol+'">'+sanity+'</strong></div>';
+
+    const sanityBar = document.createElement('div');
+    sanityBar.style.cssText = 'height:2px;background:var(--border2);border-radius:999px;margin-top:3px;overflow:hidden;';
+    const sanityFill = document.createElement('div');
+    sanityFill.style.cssText = 'height:100%;border-radius:999px;transition:width .3s,background .3s;width:'+sanity+'%;background:'+sanityCol+';';
+    sanityBar.appendChild(sanityFill);
+
+    const xpBar = document.createElement('div');
+    xpBar.className = 'xp-bar';
+    const xpFill = document.createElement('div');
+    xpFill.className = 'xp-fill';
+    xpFill.style.width = Math.min((agent.xp % 20)/20*100, 100)+'%';
+    xpBar.appendChild(xpFill);
+
+    card.appendChild(nameLine);
+    card.appendChild(stateLine);
+    card.appendChild(statsLine);
+    card.appendChild(sanityBar);
+    card.appendChild(xpBar);
+
+    card.addEventListener('click', () => {
+      if (state.selectedTestId && state.selectedEntityId && !state.resolved) {
+        
+        if (agent.unlocked===false) { log(agent.name+' is not yet recruited.','warn'); return; }
+        if (unavail) { log(agent.name+' cannot be assigned ('+agent.state+').','bad'); return; }
+        if (state.actionsUsed >= state.actionsMax) { log('no actions left','warn'); return; }
+        state.assignments.push({agentId:agent.id, entityId:state.selectedEntityId, testId:state.selectedTestId});
+        state.actionsUsed++;
+        const test = TESTS.find(t=>t.id===state.selectedTestId);
+        const ent  = getEntity(state.selectedEntityId);
+        log('Queued: '+agent.name+' → '+ent.name+' ('+test.name+')','sys');
+        
+        state.selectedTestId = null;
+        state.selectedEntityId = null;
+        renderTests();
+        renderEntities();
+        renderAssignments();
+        updateTopBar();
+        updateSelectionBar();
+      } else {
+        state.selectedAgentId = agent.id;
+        renderAgents();
+        selAgentLabel.textContent = agent.name+' ('+agent.role+')';
+        const bioEl = $('selAgentBio');
+        if (bioEl) bioEl.textContent = agent.bio || '';
+      }
+    });
+
+    agentListEl.appendChild(card);
+  });
+}
+
+function renderFacility(){
+  let risk='Low',riskCls='good';
+  if (state.stability<80){risk='Elevated';riskCls='';}
+  if (state.stability<55){risk='High';riskCls='warn';}
+  if (state.stability<30){risk='Critical';riskCls='crit';}
+
+  facilityPanel.innerHTML =
+    fRow('Day', state.day, '')+
+    fRow('Stability', state.stability+'%', state.stability<30?'crit':state.stability<55?'warn':'good')+
+    fRow('Knowledge', state.knowledge, '')+
+    fRow('Global Risk', risk, riskCls)+
+    fRow('Wings Unlocked', state.knowledge>=100?'A, B, C':state.knowledge>=50?'A, B':'A', '')+
+    fRow('Agents Active', agents.filter(a=>a.unlocked!==false&&a.state!=='Dead'&&a.state!=='Missing').length+'/'+agents.filter(a=>a.unlocked!==false).length, '')+
+    fRow('Recruitable', agents.filter(a=>a.unlocked===false).length+' locked', '');
+}
+
+function fRow(key,val,cls){
+  return '<div class="fac-row"><span class="fac-key">'+key+'</span><span class="fac-val '+cls+'">'+val+'</span></div>';
+}
+
+function renderMilestones(){
+  milestonePanel.innerHTML = '';
+  state.milestones.forEach(m => {
+    
+    if (!m.done) {
+      if (m.knowledgeReq && state.knowledge >= m.knowledgeReq) m.done = true;
+      if (m.discReq) {
+        const allDisc = entities.filter(e=>e.unlocked).every(e=>e.discovered >= m.discReq);
+        if (allDisc) m.done = true;
+      }
+    }
+    const div = document.createElement('div');
+    div.className = 'milestone-item'+(m.done?' done':'');
+    div.innerHTML = '<div class="milestone-dot"></div><span>'+m.label+'</span>';
+    milestonePanel.appendChild(div);
+  });
+}
+
+function updateTopBar(){
+  topStabFill.style.width = state.stability+'%';
+  topStabFill.style.background = state.stability<30?'var(--danger)':state.stability<55?'var(--warn)':'var(--accent-soft)';
+  topStabVal.textContent = state.stability;
+  topStabEl.className = 'top-stat'+(state.stability<30?' crit':state.stability<55?' warn':'');
+  topKnow.textContent  = state.knowledge;
+  topDay.textContent   = 'Day '+state.day;
+  dayBadgeEl.textContent = 'Day '+state.day;
+  topActions.textContent = state.actionsUsed;
+  footDay.textContent    = state.day;
+  footActions.textContent= state.actionsUsed;
+
+  let risk='Low';
+  if(state.stability<80)risk='Elevated';
+  if(state.stability<55)risk='High';
+  if(state.stability<30)risk='Critical';
+  topRisk.textContent = risk;
+  topRisk.style.color = state.stability<30?'var(--danger)':state.stability<55?'var(--warn)':'var(--text)';
+}
+
+function updateSelectionBar(){
+  const hasTest   = !!state.selectedTestId;
+  const hasEntity = !!state.selectedEntityId;
+  const test   = TESTS.find(t=>t.id===state.selectedTestId);
+  const ent    = getEntity(state.selectedEntityId);
+
+  sDot1.className = 'sel-dot'+(hasTest?'  done':' active');
+  sLbl1.innerHTML = hasTest ? '<span class="sel-val">'+test.name+'</span>' : 'Select Test';
+  sDot1.className = 'sel-dot'+(hasTest?' done':('' === '') ? ' active':'');
+
+  sDot2.className = 'sel-dot'+(hasEntity?' done':hasTest?' active':'');
+  sLbl2.innerHTML = hasEntity ? '<span class="sel-val">'+ent.name+'</span>' : 'Select Entity';
+
+  sDot3.className = 'sel-dot'+(hasTest&&hasEntity?' active':'');
+  sLbl3.innerHTML = (hasTest&&hasEntity) ? '<span style="color:var(--warn)">Select Agent →</span>' : 'Select Agent';
+
+  if (hasTest) { sDot1.className='sel-dot done'; }
+  else { sDot1.className='sel-dot active'; }
+}
+
+function resolveAssignments(){
+  if (!state.assignments.length) { log('nothing to resolve yet.','warn'); return; }
+  if (state.resolved) { log('already done this, hit end day','warn'); return; }
+
+  state.daySummary = {stabilityDelta:0, knowledgeDelta:0, events:[]};
+
+  state.assignments.forEach(as => {
+    const agent = getAgent(as.agentId);
+    const ent   = getEntity(as.entityId);
+    const test  = TESTS.find(t=>t.id===as.testId);
+    if (!agent||!ent||!test) return;
+
+    let baseRisk   = test.risk + ent.breach/2 + ent.instability/5 + ent.stress/6;
+    let baseReward = test.reward;
+
+    let statVal = agent[test.focus] || 30;
+    if (test.isFocusDual) statVal = (agent.prudence + agent.loyalty) / 2;
+    baseRisk   -= statVal * 0.22;
+    baseReward += statVal * 0.12;
+
+    if (agent.state==='Injured') { baseRisk += 8; }
+    if (agent.state==='Panicked') { baseRisk += 15; }
+
+    if (agent.role==='Researcher' && (test.type==='Cognitive')) baseReward += 6;
+    if (agent.role==='Handler'    && test.type==='Support')      baseRisk   -= 5;
+    if (agent.role==='Suppressor' && test.type==='Suppression')  baseRisk   -= 8;
+    if (agent.role==='Medic'      && test.type==='Support')      baseReward += 4;
+    if (agent.role==='Researcher' && test.id==='deepanalyze')    baseReward += 8;
+
+    if (ent.behavior==='Aggressive' && test.type==='Stress')     baseRisk += 10;
+    if (ent.behavior==='Passive'    && test.type==='Support')    baseReward += 5;
+    if (ent.behavior==='Deceptive'  && test.type==='Cognitive')  baseRisk   += 5;
+    if (ent.behavior==='Parasitic'  && agent.loyalty > 55)       baseRisk   += 6;
+
+    ent.hiddenTraits.forEach(tr => {
+      if (ent.id==='mirror' && tr.name==='Prefers inexperienced agents' && agent.temperance < 35) {
+        baseReward += 8; tr.discovered = true;
+      }
+      if (ent.id==='heart' && tr.name==='Targets injured agents' && agent.state==='Injured') {
+        baseRisk += 12; tr.discovered = true;
+      }
+      if (ent.id==='musicbox' && tr.name==='Soothes panicked agents' && agent.state==='Panicked' && test.type==='Support') {
+        baseRisk -= 12; tr.discovered = true;
+        log('Music Box-Δ hums softly. '+agent.name+' feels calmer.','good');
+      }
+      if (ent.id==='musicbox' && tr.name==='Broadcasts to adjacent containment' && test.type==='Cognitive') {
+        entities.forEach(e=>{ if(e.id!=='musicbox'&&e.unlocked) e.instability=clamp(e.instability-3,0,100); });
+        tr.discovered = true;
+        log('Music Box-Δ pulses outward. Adjacent entities\' instability drops slightly.','good');
+      }
+      if (ent.id==='mask' && tr.name==='Affinity to high-Loyalty agents' && agent.loyalty > 55) {
+        baseRisk += 8; tr.discovered = true;
+      }
+      if (ent.id==='mask' && tr.name==='Weakened by group suppression') {
+        const groupCount = state.assignments.filter(a=>a.entityId==='mask').length;
+        if (groupCount > 1) { baseRisk -= 8; tr.discovered = true; }
+      }
+    });
+
+    baseRisk   = clamp(Math.round(baseRisk), 5, 92);
+    baseReward = Math.max(1, Math.round(baseReward));
+
+    const roll = Math.random() * 100;
+    let tier;
+    if      (roll < baseRisk * 0.25) tier = 'catastrophic';
+    else if (roll < baseRisk * 0.55) tier = 'bad';
+    else if (roll < baseRisk * 0.85) tier = 'mixed';
+    else if (roll < baseRisk * 1.05) tier = 'good';
+    else                             tier = 'exceptional';
+
+    let stabilityDelta=0, knowledgeDelta=0, breachDelta=0;
+    let logType='sys';
+
+    switch(tier) {
+      case 'catastrophic':
+        stabilityDelta = -Math.round(14 + Math.random()*10);
+        knowledgeDelta = Math.round(baseReward * 0.3);
+        breachDelta    = 28 + Math.random()*20;
+        agent.state    = Math.random() < 0.55 ? 'Dead' : 'Missing';
+        logType = 'bad';
+        addEvent(agent.name+' suffered catastrophic outcome with '+ent.name+'.');
+        flashEl(agentListEl, 'bad');
+        break;
+      case 'bad':
+        stabilityDelta = -Math.round(7 + Math.random()*7);
+        knowledgeDelta = Math.round(baseReward * 0.65);
+        breachDelta    = 14 + Math.random()*10;
+        if (agent.state==='Healthy')  agent.state='Injured';
+        else if (agent.state==='Injured') agent.state='Panicked';
+        logType = 'bad';
+        break;
+      case 'mixed':
+        stabilityDelta = -Math.round(2 + Math.random()*4);
+        knowledgeDelta = baseReward;
+        breachDelta    = 8 + Math.random()*7;
+        if (Math.random() < 0.18 && agent.state==='Healthy') agent.state='Injured';
+        logType = 'sys';
+        break;
+      case 'good':
+        stabilityDelta = Math.round(2 + Math.random()*4);
+        knowledgeDelta = Math.round(baseReward * 1.3);
+        breachDelta    = 4 + Math.random()*5;
+        if (agent.state==='Panicked') agent.state='Injured';
+        logType = 'good';
+        flashEl(agentListEl, 'good');
+        break;
+      case 'exceptional':
+        stabilityDelta = Math.round(5 + Math.random()*6);
+        knowledgeDelta = Math.round(baseReward * 1.9);
+        breachDelta    = 2 + Math.random()*3;
+        agent.xp += 6;
+        logType = 'good';
+        addEvent(agent.name+' achieved exceptional results with '+ent.name+'.');
+        flashEl(agentListEl, 'good');
+        break;
+    }
+
+    if (test.id === 'soothe') {
+      breachDelta = -(8 + Math.random()*8);
+      ent.stress   = clamp(ent.stress - 8, 0, 100);
+    }
+
+    if (test.id === 'deepanalyze') {
+      ent.discovered = clamp(ent.discovered + Math.round(knowledgeDelta * 0.8), 0, 100);
+    }
+
+    state.stability = clamp(state.stability + stabilityDelta, 0, 100);
+    state.knowledge = Math.max(0, state.knowledge + knowledgeDelta);
+    ent.breachMeter = clamp(ent.breachMeter + breachDelta, 0, 100);
+    ent.instability = clamp(ent.instability + Math.abs(breachDelta)/5, 0, 100);
+    ent.stress      = clamp(ent.stress      + Math.abs(breachDelta)/6, 0, 100);
+    ent.discovered  = clamp(ent.discovered  + Math.round(knowledgeDelta / 3), 0, 100);
+
+    const sanityHit = tier==='catastrophic'?30 : tier==='bad'?15 : tier==='mixed'?5 : tier==='good'?-3 : -6;
+    agent.sanity = clamp((agent.sanity||100) + sanityHit, 0, 100);
+
+    state.daySummary.stabilityDelta += stabilityDelta;
+    state.daySummary.knowledgeDelta += knowledgeDelta;
+
+    const stab = stabilityDelta >= 0 ? '+'+stabilityDelta : ''+stabilityDelta;
+    let flavorLine = '';
+    if (ent.outcomeLines && ent.outcomeLines[tier]) {
+      const lines = ent.outcomeLines[tier];
+      flavorLine = lines[Math.floor(Math.random()*lines.length)]
+        .replace(/\{agent\}/g, agent.name)
+        .replace(/\{agentState\}/g, agent.state);
+    }
+    
+    let sanityNote = '';
+    if (agent.sanity <= 30 && LOW_SANITY_LINES.length) {
+      const sl = LOW_SANITY_LINES[Math.floor(Math.random()*LOW_SANITY_LINES.length)];
+      sanityNote = sl.replace(/\{agent\}/g, agent.name);
+    }
+
+    const statLine = '[' + ent.code + ' / ' + test.name + '] Stability ' + stab + ' · Know +' + knowledgeDelta + ' · Breach meter +' + Math.round(breachDelta);
+    log(statLine, 'sys', tier);
+    if (flavorLine) log(flavorLine, logType);
+    if (sanityNote) log(sanityNote, 'warn');
+
+    if (ent.breachMeter >= 100) handleBreach(ent);
+  });
+
+  const mask = getEntity('mask');
+  if (mask && !mask.unlocked && state.knowledge >= 50) {
+    mask.unlocked = true;
+    log('CLASSIFICATION CHANGE: Porcelain Mask-Ω is now accessible. Proceed with caution.','warn');
+    addEvent('Porcelain Mask-Ω unlocked.');
+  }
+
+  state.assignments = [];
+  state.actionsUsed = 0;
+  state.resolved = true;
+
+  renderAll();
+  checkWinLoss();
+}
+
+function handleBreach(ent){
+  
+  let breachMsg = ent.name+' has BREACHED containment.';
+  if (ent.breachLines && ent.breachLines.length) {
+    breachMsg = ent.breachLines[Math.floor(Math.random()*ent.breachLines.length)];
+  }
+  log('// BREACH EVENT //', 'bad');
+  log(breachMsg, 'bad');
+  addEvent(ent.name+' breached containment.');
+
+  const available = agents.filter(a=>a.state!=='Dead'&&a.state!=='Missing');
+  if (!available.length) {
+    log('No agents to respond. Facility destabilizes severely.','bad');
+    state.stability = clamp(state.stability - 35, 0, 100);
+    ent.breachMeter = 65;
+    addEvent('Unsuppressed breach — facility severely damaged.');
+    return;
+  }
+
+  const best = available.sort((a,b) =>
+    (b.justice + b.fortitude/2 + (b.role==='Suppressor'?15:0)) -
+    (a.justice + a.fortitude/2 + (a.role==='Suppressor'?15:0))
+  )[0];
+
+  const power = best.justice + best.fortitude/2 + (best.role==='Suppressor'?15:0);
+  const diff  = 55 + ent.breach/2 + ent.instability/4;
+  const roll  = Math.random()*100 + power;
+
+  if (roll > diff) {
+    log(best.name+' responded to the breach. '+ent.name+' has been re-contained. The corridor will need to be decontaminated.','good');
+    addEvent('Breach suppressed by '+best.name+'.');
+    state.stability = clamp(state.stability - 5, 0, 100);
+    ent.breachMeter = 45;
+    ent.stress = clamp(ent.stress+10, 0, 100);
+    best.xp += 5;
+    best.sanity = clamp((best.sanity||100) - 10, 0, 100);
+  } else {
+    log('Suppression failed. '+best.name+' was unable to contain '+ent.name+'. We are assessing the damage.','bad');
+    log('All personnel are advised to remain in designated safe zones until further notice.','bad');
+    addEvent('Suppression failed; '+best.name+' harmed.');
+    state.stability = clamp(state.stability - 22, 0, 100);
+    ent.breachMeter = 75;
+    best.sanity = clamp((best.sanity||100) - 25, 0, 100);
+    if (best.state==='Healthy')  best.state='Injured';
+    else if (best.state==='Injured')  best.state='Panicked';
+    else best.state='Dead';
+  }
+}
+
+function animateDayRoll(newDay) {
+  
+  [topDay, dayBadgeEl].forEach(el => {
+    el.textContent = 'Day ' + newDay;
+    el.classList.remove('day-badge-roll');
+    void el.offsetWidth;
+    el.classList.add('day-badge-roll');
+  });
+  
+  if (footDay) footDay.textContent = newDay;
+}
+
+function showEntityChoice(){
+  const locked = entities.filter(e => !e.unlocked && e.id !== 'mask'); 
+  if (!locked.length) return; 
+
+  const shuffled = locked.sort(() => Math.random() - 0.5);
+  const candidates = shuffled.slice(0, Math.min(3, shuffled.length));
+
+  const list = $('entityChoiceList');
+  list.innerHTML = '';
+  candidates.forEach(ent => {
+    const item = document.createElement('div');
+    item.className = 'entity-choice-item';
+    item.innerHTML =
+      '<div class="entity-choice-name">' + ent.name + ' <span class="code">' + ent.code + '</span>' +
+        '<span style="font-size:9px;color:var(--text-dim);font-weight:normal;margin-left:auto">Class ' + ent.class + ' · ' + ent.behavior + '</span>' +
+      '</div>' +
+      '<div class="entity-choice-desc">' + ent.description + '</div>' +
+      '<div class="entity-choice-tags">' +
+        ent.tags.map(t => '<span class="tag">' + t + '</span>').join('') +
+        '<span class="tag" style="border-color:var(--danger-dim);color:var(--danger)">Breach risk: ' + ent.breach + '%</span>' +
+        '<span class="tag" style="border-color:var(--warn-dim);color:var(--warn)">Instab: ' + ent.instability + '</span>' +
+      '</div>';
+    item.addEventListener('click', () => {
+      ent.unlocked = true;
+      log('// TRANSFER AUTHORIZED: ' + ent.name + ' admitted to Wing A.', 'good');
+      addEvent(ent.name + ' admitted to Wing A.');
+      $('entityChoiceOverlay').style.display = 'none';
+      renderAll();
+    });
+    list.appendChild(item);
+  });
+
+  $('entityChoiceOverlay').style.display = 'flex';
+}
+
+function endDay(){
+  
+  entities.forEach(ent => {
+    ent.stress      = clamp(ent.stress      - 5 + Math.random()*5, 0, 100);
+    ent.instability = clamp(ent.instability - 4 + Math.random()*5, 0, 100);
+    ent.breachMeter = clamp(ent.breachMeter - 6 + Math.random()*4, 0, 100);
+  });
+  agents.forEach(agent => {
+    if (agent.state==='Panicked' && Math.random()<0.35) {
+      agent.state='Injured';
+      log(agent.name+' slowly recovers from panic.','sys');
+    }
+  });
+
+  const sd = state.daySummary;
+  $('sumTitle').textContent = 'Day '+state.day+' Complete';
+  $('sumDay').textContent   = state.day;
+  $('sumStability').innerHTML = '<span class="'+(sd.stabilityDelta>=0?'delta-pos':'delta-neg')+'">'+(sd.stabilityDelta>=0?'+':'')+sd.stabilityDelta+'</span>';
+  $('sumKnowledge').innerHTML = '<span class="delta-pos">+'+sd.knowledgeDelta+'</span>';
+  $('sumEvents').innerHTML = sd.events.length ? sd.events.map(e=>'• '+e).join('<br>') : 'No notable events.';
+  summaryOverlay.style.display = 'flex';
+
+  const nextDay = state.day + 1;
+  state.day = nextDay;
+  state.actionsUsed = 0;
+  state.resolved = false;
+  state.daySummary = {stabilityDelta:0, knowledgeDelta:0, events:[]};
+
+  setTimeout(() => animateDayRoll(nextDay), 80);
+  
+  state.pendingBriefing = DAILY_BRIEFINGS[Math.floor(Math.random()*DAILY_BRIEFINGS.length)];
+
+  renderAll();
+  checkWinLoss();
+}
+
+function trainAgent(){
+  if (!state.selectedAgentId) { log('pick an agent first','warn'); return; }
+  if (state.actionsUsed >= state.actionsMax) { log('no actions left','warn'); return; }
+  const agent = getAgent(state.selectedAgentId);
+  if (!agent || agent.state==='Dead'||agent.state==='Missing') { log('agent is unavailable','bad'); return; }
+  state.actionsUsed++;
+  const stats = ['fortitude','prudence','temperance','justice','loyalty'];
+  const s = stats[Math.floor(Math.random()*stats.length)];
+  const gain = 2 + Math.floor(Math.random()*3);
+  agent[s] += gain;
+  agent.xp += 3;
+  log(agent.name+' completed a training session. '+s+' improved by '+gain+'. They did not complain.','good');
+  renderAgents();
+  updateTopBar();
+  renderAssignments();
+}
+
+function healAgent(){
+  if (!state.selectedAgentId) { log('pick an agent first','warn'); return; }
+  if (state.actionsUsed >= state.actionsMax) { log('no actions left','warn'); return; }
+  const agent = getAgent(state.selectedAgentId);
+  if (!agent || agent.state==='Dead'||agent.state==='Missing') { log('agent is unavailable','bad'); return; }
+  state.actionsUsed++;
+  if (agent.state==='Healthy') {
+    log(agent.name+' rested. Nothing useful to report — which, in this facility, is itself notable.','sys');
+  } else if (agent.state==='Injured') {
+    agent.state = 'Healthy';
+    log(agent.name+' has been cleared by medical. They are back on rotation. They said they were fine. We chose to believe them.','good');
+  } else if (agent.state==='Panicked') {
+    agent.state = 'Injured';
+    log(agent.name+' has been sedated and transferred to observation. Condition downgraded to Injured. They kept asking what they saw in the cell.','warn');
+  }
+  renderAgents();
+  updateTopBar();
+}
+
+function checkWinLoss(){
+  if (state.gameOver || state.won) return;
+  if (state.stability <= 0) {
+    state.gameOver = true;
+    $('gameoverCause').textContent = 'Facility stability reached zero. Containment has failed across Wing A. All entities are uncontrolled. Personnel casualties are being assessed. The facility has been sealed from the outside.';
+    $('gameoverStats').textContent = 'Survived to Day '+state.day+' · Total Knowledge: '+state.knowledge;
+    gameoverOverlay.style.display = 'flex';
+    return;
+  }
+  const allDead = agents.every(a=>a.state==='Dead'||a.state==='Missing');
+  if (allDead) {
+    state.gameOver = true;
+    $('gameoverCause').textContent = 'All field agents have been lost. There is no one left to run the suppression protocols, manage the entities, or respond to emergencies. The facility is empty except for the things in the cells. They are still there.';
+    $('gameoverStats').textContent = 'Survived to Day '+state.day+' · Total Knowledge: '+state.knowledge;
+    gameoverOverlay.style.display = 'flex';
+    return;
+  }
+  
+  const unlockedEnts = entities.filter(e=>e.unlocked);
+  const allDiscovered = unlockedEnts.every(e=>e.discovered>=100);
+  if (state.knowledge >= 200 && allDiscovered) {
+    state.won = true;
+    $('winStats').textContent = 'Day '+state.day+' · Knowledge: '+state.knowledge+' · Stability: '+state.stability+'%';
+    winOverlay.style.display = 'flex';
+  }
+}
+
+function renderAll(){
+  renderEntities();
+  renderEntityProfile();
+  renderTests();
+  renderAssignments();
+  renderAgents();
+  updateTopBar();
+  updateSelectionBar();
+  renderFacility();
+  renderMilestones();
+}
+
+function resetGame(){
+  freshState();
+  logEl.innerHTML = '';
+  log('// SYSTEM BOOT — INSTABILITY INDEX v4.1 //','sys')
+  log('supervisor link ok. wing A is up.','sys')
+  log('you run wing A. extract knowledge from the things in the cells. people will probably die. try not to let too many.','sys')
+  log('─────────────────────────────────────────','sys')
+  const brief = DAILY_BRIEFINGS[Math.floor(Math.random()*DAILY_BRIEFINGS.length)];
+  log('MORNING BRIEFING — DAY 1: '+brief,'sys');
+  selAgentLabel.textContent = '— none —';
+  renderAll();
+}
+
+const GACHA_SYMBOLS = ['◈','◉','◊','△','▽','○','□','⬡','⬢','✶'];
+
+function openGacha(agent){
+  const overlay = document.getElementById('gachaOverlay');
+  const resultEl = document.getElementById('gachaResult');
+  const costNote = document.getElementById('gachaCostNote');
+  const subTitle = document.getElementById('gachaSubTitle');
+  const rollBtn  = document.getElementById('gachaRollBtn');
+  const pityEl   = document.getElementById('gachaPity');
+
+  if (!agent._pity) agent._pity = 0;
+
+  subTitle.textContent = 'Recruiting: ' + agent.name + ' (' + agent.role + ') — Match 3 symbols to hire them.';
+  resultEl.style.display = 'none';
+  resultEl.className = 'gacha-result';
+
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('gSlotI' + i).textContent = '?';
+    document.getElementById('gSlot' + i).classList.remove('locked-slot','spinning');
+  }
+
+  const updateCostNote = () => {
+    costNote.textContent = 'Cost per roll: ' + agent.gachaCost + ' KP  ·  You have: ' + state.knowledge + ' KP';
+  };
+  updateCostNote();
+
+  const updatePity = () => {
+    const chance = Math.min(0.92, 0.25 + agent._pity * 0.08);
+    pityEl.textContent = 'Match chance: ' + Math.round(chance * 100) + '%' + (agent._pity > 0 ? '  (pity ×' + agent._pity + ')' : '');
+  };
+  updatePity();
+
+  rollBtn.disabled = state.knowledge < agent.gachaCost;
+  rollBtn.textContent = '▶ Roll';
+  rollBtn.onclick = () => doRoll(agent, updateCostNote, updatePity);
+  overlay.style.display = 'flex';
+}
+
+function doRoll(agent,updateCostNote,updatePity){
+  const rollBtn  = document.getElementById('gachaRollBtn');
+  const resultEl = document.getElementById('gachaResult');
+  const pityEl   = document.getElementById('gachaPity');
+
+  rollBtn.disabled = true;
+  resultEl.style.display = 'none';
+
+  state.knowledge = Math.max(0, state.knowledge - agent.gachaCost);
+  updateCostNote();
+  updateTopBar();
+
+  const chance = Math.min(0.92, 0.25 + agent._pity * 0.08);
+  const win = Math.random() < chance;
+  const sym = GACHA_SYMBOLS;
+
+  let finals;
+  if (win) {
+    const pick = sym[Math.floor(Math.random() * sym.length)];
+    finals = [pick, pick, pick];
+  } else {
+    do { finals = [0,1,2].map(() => sym[Math.floor(Math.random()*sym.length)]); }
+    while (finals[0]===finals[1] && finals[1]===finals[2]);
+  }
+
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('gSlot'+i).classList.add('spinning');
+    document.getElementById('gSlotI'+i).textContent = sym[Math.floor(Math.random()*sym.length)];
+  }
+
+  [600,900,1200].forEach((delay, i) => {
+    setTimeout(() => {
+      const slotEl  = document.getElementById('gSlot'+i);
+      const innerEl = document.getElementById('gSlotI'+i);
+      slotEl.classList.remove('spinning');
+      innerEl.textContent = finals[i];
+      if (i < 2) return;
+      setTimeout(() => {
+        if (win) {
+          for (let j=0;j<3;j++) document.getElementById('gSlot'+j).classList.add('locked-slot');
+          agent._pity = 0;
+          agent.unlocked = true;
+          resultEl.className = 'gacha-result success';
+          resultEl.textContent = '// TRANSFER APPROVED — ' + agent.name + ' assigned to Wing A. Welcome aboard.';
+          resultEl.style.display = 'block';
+          pityEl.textContent = 'Recruited!';
+          log('Personnel approved. ' + agent.name + ' (' + agent.role + ') joins the roster.', 'good');
+          renderAll();
+        } else {
+          agent._pity = (agent._pity||0) + 1;
+          updatePity();
+          resultEl.className = 'gacha-result fail';
+          resultEl.textContent = '// NO MATCH — Request declined this cycle. Pity bonus applied.';
+          resultEl.style.display = 'block';
+          rollBtn.disabled = state.knowledge < agent.gachaCost;
+          rollBtn.textContent = state.knowledge < agent.gachaCost ? 'Need ' + agent.gachaCost + ' KP' : '▶ Roll Again';
+          log(agent.name + ' recruitment failed. Pity bonus now active.', 'warn');
+        }
+      }, 120);
+    }, delay);
+  });
+}
+
+$('resolveBtn').addEventListener('click', resolveAssignments);
+$('endDayBtn').addEventListener('click', endDay);
+$('resetBtn').addEventListener('click', resetGame);
+$('trainBtn').addEventListener('click', trainAgent);
+$('healBtn').addEventListener('click', healAgent);
+$('summaryCloseBtn').addEventListener('click', () => {
+  summaryOverlay.style.display='none';
+  if (state.pendingBriefing) {
+    log('─────────────────────────────────────────','sys');
+    log('MORNING BRIEFING — DAY '+state.day+': '+state.pendingBriefing,'sys');
+    state.pendingBriefing = null;
+  }
+  showEntityChoice();
+});
+$('gameoverResetBtn').addEventListener('click', () => { gameoverOverlay.style.display='none'; resetGame(); });
+$('gachaCloseBtn').addEventListener('click', () => { document.getElementById('gachaOverlay').style.display='none'; });
+$('winResetBtn').addEventListener('click', () => { winOverlay.style.display='none'; resetGame(); });
+$('entityChoiceSkip').addEventListener('click', () => { $('entityChoiceOverlay').style.display='none'; });
+
+resetGame();
+
+})();
+
+(function(){
+  const overlay = $('tutOverlay');
+  const steps   = document.querySelectorAll('.tut-step');
+  const dots    = document.querySelectorAll('.tut-dot');
+  const prev    = $('tutPrev');
+  const next    = $('tutNext');
+  const skip    = $('tutSkip');
+  const ind     = $('tutIndicator');
+  const help    = $('helpBtn');
+  function $(id){return document.getElementById(id);}
+  let cur = 0;
+  const total = steps.length;
+
+  function show(n) {
+    steps.forEach((s,i)=>s.classList.toggle('active',i===n));
+    dots.forEach((d,i)=>d.classList.toggle('active',i===n));
+    ind.textContent='Step '+(n+1)+' / '+total;
+    prev.style.display = n===0?'none':'';
+    next.textContent   = n===total-1?'Begin →':'Next →';
+    skip.style.display = n===total-1?'none':'';
+    cur = n;
+  }
+
+  next.addEventListener('click',()=>{ if(cur<total-1) show(cur+1); else overlay.style.display='none'; });
+  prev.addEventListener('click',()=>{ if(cur>0) show(cur-1); });
+  skip.addEventListener('click',()=>{ overlay.style.display='none'; });
+  help.addEventListener('click',()=>{ show(0); overlay.style.display='flex'; });
+
+  show(0);
+})();
+</script>
+</body>
+</html>
